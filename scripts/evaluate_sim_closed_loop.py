@@ -28,13 +28,13 @@ from ultralytics import YOLO
 
 from auv_tank_pose import (
     SubmergedCamera,
-    TorpedoHydroEKF,
     UnderwaterAprilTagEstimator,
     default_remus_apriltag_collar,
     estimate_pose_monocular_refractive,
     estimate_pose_multiview_refractive,
 )
 from auv_tank_pose._compat import collect_runtime_metadata
+from auv_tank_pose.fusion import PoseFusion, build_ekf_from_config, load_ekf_config
 
 
 def rot_err_deg(R_est: np.ndarray, R_gt: np.ndarray) -> float:
@@ -161,6 +161,21 @@ def main() -> None:
     parser.add_argument("--device", type=str, default=None, help="Inference device (e.g. cuda:0 or cpu)")
     parser.add_argument("--apriltag_init_strategy", choices=["legacy", "refine_all"], default="legacy")
     parser.add_argument("--tag_source", choices=["opencv", "apriltag_official"], default="opencv")
+    parser.add_argument(
+        "--tau_cruise",
+        type=float,
+        default=0.65,
+        help="Nominal surge thrust prior (N); legacy 0.65 matches the synthetic test curve speed and is unavailable on real hardware (pass 0 for general runs).",
+    )
+    parser.add_argument("--ekf_motion_model", choices=["hydro", "constant_velocity"], default="hydro")
+    parser.add_argument("--ekf_config", type=str, default=None, help="Optional YAML with EKF process/measurement noise and P0_diag")
+    parser.add_argument("--fusion_policy", choices=["legacy", "vision_first"], default="legacy")
+    parser.add_argument(
+        "--ekf_init_speed",
+        type=float,
+        default=0.30,
+        help="Initial body surge speed (m/s); legacy 0.30 comes from the synthetic test curve (pass 0 for general/tuned configs).",
+    )
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
@@ -205,6 +220,30 @@ def main() -> None:
     records = {m: _new_bucket() for m in methods}
     gt_traj = []
 
+    ekf_cfg = load_ekf_config(args.ekf_config)
+    meas_cfg = ekf_cfg.get("measurement_noise", {}) if isinstance(ekf_cfg.get("measurement_noise"), dict) else {}
+    max_coast_s = float(ekf_cfg.get("max_coast_s", 1.0))
+
+    def _make_fusion() -> PoseFusion:
+        return PoseFusion(
+            ekf_factory=lambda T0: build_ekf_from_config(
+                T0,
+                motion_model=args.ekf_motion_model,
+                init_speed_m_s=args.ekf_init_speed,
+                ekf_cfg=ekf_cfg,
+                max_coast_s=max_coast_s,
+            ),
+            policy=args.fusion_policy,
+            max_coast_s=max_coast_s,
+            pos_std_m=float(meas_cfg.get("pos_std_m", 0.018)),
+            rot_std_rad=meas_cfg.get("rot_std_rad", (0.18, 0.035, 0.035)),
+            mahalanobis_gate=float(meas_cfg.get("mahalanobis_gate", 5.5)),
+            mono_lateral_std_m=float(meas_cfg.get("mono_lateral_std_m", 0.030)),
+            mono_depth_std_m=float(meas_cfg.get("mono_depth_std_m", 1.80)),
+            mono_rot_std_rad=meas_cfg.get("mono_rot_std_rad", (0.45, 0.12, 0.12)),
+            mono_gate=float(meas_cfg.get("mono_gate", 5.5)),
+        )
+
     # Strictly isolated per-method state histories!
     prev_T_at = None
     apriltag_ambiguous_frames = 0
@@ -212,12 +251,12 @@ def main() -> None:
     prev_T_pin = None
     prev_T_ref = None
     prev_T_6a = None
-    ekf_full: TorpedoHydroEKF | None = None
-    ekf_drop: TorpedoHydroEKF | None = None
+    fusion_full = _make_fusion()
+    fusion_drop = _make_fusion()
 
     mid_overlay_ml = None
     mid_overlay_at = None
-    tau_cruise = np.array([0.65, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
+    tau_cruise = np.array([float(args.tau_cruise), 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
 
     for f_idx, fr in enumerate(frames):
         T_gt = np.array(fr["T_w_b"], dtype=np.float64)
@@ -290,19 +329,11 @@ def main() -> None:
             T_ref, ok_ref = prev_T_ref, False
         pos_e_ref, _ = _record_step(records[m_ref], T_ref, T_gt, ok_ref)
 
-        # --- 5. Full Dual-Cam + Hydrodynamic EKF ---
-        if ekf_full is None:
-            if ok_ref and T_ref is not None:
-                ekf_full = TorpedoHydroEKF(T_ref, v_body_init=np.array([0.30, 0.0, 0.0]))
-                T_ekf_full, acc_full = T_ref, True
-            else:
-                T_ekf_full, acc_full = None, False
-        else:
-            ekf_full.predict(dt, tau_ctrl_body=tau_cruise)
-            if ok_ref and T_ref is not None:
-                T_ekf_full, acc_full = ekf_full.update_pose(T_ref, pos_std_m=0.018, rot_std_rad=(0.18, 0.035, 0.035), mahalanobis_gate=5.5)
-            else:
-                T_ekf_full, acc_full = ekf_full.current_pose(), False
+        # --- 5. Full Dual-Cam + EKF Fusion ---
+        vis_full = {"success": bool(ok_ref and T_ref is not None), "num_active_views": 2 if (ok_ref and T_ref is not None) else 0, "T_w_b": T_ref}
+        T_out_full, src_full = fusion_full.step(dt, vis_full, tau_ctrl_body=tau_cruise)
+        acc_full = src_full in ("vision", "ekf_update", "ekf_mono_update")
+        T_ekf_full = T_out_full if T_out_full is not None else (fusion_full.prior_pose() if args.fusion_policy == "legacy" else None)
         _record_step(records[m_ekf_full], T_ekf_full, T_gt, acc_full)
 
         # --- 6a & 6b. True Input-Blanked 7-Frame Cam 1 Blackout (frames 20..26) ---
@@ -340,23 +371,22 @@ def main() -> None:
             T_6a_out = prev_T_6a
         _record_step(records[m_vis_drop], T_6a_out, T_gt, ok_d)
 
-        if ekf_drop is None:
-            if ok_d and n_views_d >= 2 and T_meas_d is not None:
-                ekf_drop = TorpedoHydroEKF(T_meas_d, v_body_init=np.array([0.30, 0.0, 0.0]))
-                T_ekf_drop, acc_drop = T_meas_d, True
-            else:
-                T_ekf_drop, acc_drop = T_6a_out, False
+        vis_drop = {
+            "success": bool(ok_d and T_meas_d is not None),
+            "num_active_views": (2 if n_views_d >= 2 else 1) if (ok_d and T_meas_d is not None) else 0,
+            "T_w_b": T_meas_d,
+            "cam_pos_w": cams[1].T_w_c[:3, 3] if (ok_d and n_views_d < 2) else None,
+            "obs_water_ray_dir_w": obs_ray_w,
+        }
+        was_uninit_drop = fusion_drop.ekf is None
+        T_out_drop, src_drop = fusion_drop.step(dt, vis_drop, tau_ctrl_body=tau_cruise)
+        acc_drop = src_drop in ("vision", "ekf_update", "ekf_mono_update")
+        if T_out_drop is not None:
+            T_ekf_drop = T_out_drop
+        elif args.fusion_policy == "legacy":
+            T_ekf_drop = T_6a_out if was_uninit_drop else fusion_drop.prior_pose()
         else:
-            ekf_drop.predict(dt, tau_ctrl_body=tau_cruise)
-            if ok_d and T_meas_d is not None:
-                if n_views_d >= 2:
-                    T_ekf_drop, acc_drop = ekf_drop.update_pose(T_meas_d, pos_std_m=0.018, rot_std_rad=(0.18, 0.035, 0.035), mahalanobis_gate=5.5)
-                else:
-                    T_ekf_drop, acc_drop = ekf_drop.update_monocular_ray_pose(
-                        T_meas_d, cam_pos_w=cams[1].T_w_c[:3, 3], obs_water_ray_dir_w=obs_ray_w, lateral_std_m=0.030, depth_std_m=1.80
-                    )
-            else:
-                T_ekf_drop, acc_drop = ekf_drop.current_pose(), False
+            T_ekf_drop = None
         _record_step(records[m_ekf_drop], T_ekf_drop, T_gt, acc_drop)
 
         if f_idx == 16 and T_ref is not None and T_at is not None:
@@ -440,6 +470,8 @@ def main() -> None:
             "occlusion_window_frames_20_26_mean_pos_mm": round(float(np.nanmean(pm[occ_idx])), 2),
             "non_occluded_41_frames_mean_pos_mm": round(float(np.nanmean(pm[non_occ_idx])), 2),
         }
+        ekf_full = fusion_full.ekf
+        ekf_drop = fusion_drop.ekf
         if m == m_ekf_full and ekf_full is not None:
             entry["ekf_telemetry"] = {"accepted": ekf_full.num_accepted_updates, "rejected": ekf_full.num_rejected_updates, "relocks": ekf_full.num_relocks}
         if m == m_ekf_drop and ekf_drop is not None:
@@ -469,6 +501,11 @@ def main() -> None:
                     "apriltag_init_strategy": args.apriltag_init_strategy,
                     "tag_source": args.tag_source,
                     "apriltag_ambiguous_frames": apriltag_ambiguous_frames,
+                    "fusion_policy": args.fusion_policy,
+                    "ekf_motion_model": args.ekf_motion_model,
+                    "ekf_config": args.ekf_config,
+                    "tau_cruise": args.tau_cruise,
+                    "ekf_init_speed": args.ekf_init_speed,
                 }
             ),
             indent=2,

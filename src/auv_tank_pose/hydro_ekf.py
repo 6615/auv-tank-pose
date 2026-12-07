@@ -13,7 +13,7 @@ with:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -78,12 +78,19 @@ class TorpedoHydroEKF:
         params: Optional[RemusHydroParams] = None,
         world_frame: str = "tank_world",
         gravity_dir_world: Sequence[float] = (0.0, 0.0, -1.0),
+        motion_model: str = "hydro",
+        process_noise: Optional[Mapping[str, object]] = None,
+        P0_diag: Optional[Sequence[float]] = None,
+        max_coast_s: Optional[float] = None,
     ) -> None:
         if world_frame != "tank_world":
             raise ValueError(
                 f"TorpedoHydroEKF requires gravity-aligned 'tank_world', got '{world_frame}'. "
                 "Anchor camera calibration to tank world before enabling hydrodynamic EKF!"
             )
+        if motion_model not in ("hydro", "constant_velocity"):
+            raise ValueError(f"Unsupported motion_model='{motion_model}'; expected 'hydro' or 'constant_velocity'.")
+        self.motion_model = motion_model
         self.params = RemusHydroParams() if params is None else params
         g_dir = np.asarray(gravity_dir_world, dtype=np.float64).reshape(3)
         self.g_dir_world = g_dir / max(float(np.linalg.norm(g_dir)), 1e-12)
@@ -97,6 +104,21 @@ class TorpedoHydroEKF:
         self.num_accepted_updates: int = 0
         self.num_rejected_updates: int = 0
         self.num_relocks: int = 0
+        self.max_coast_s = None if max_coast_s is None else float(max_coast_s)
+        self.coast_time_s: float = 0.0
+
+        pn: Dict[str, object] = {
+            "pos_rw_m": 0.012,
+            "rot_rw_rad": 0.060,
+            "acc_psd": 0.28,
+            "alpha_psd": 1.10,
+        }
+        if process_noise is not None:
+            pn.update(process_noise)
+        self._pos_rw = np.broadcast_to(np.asarray(pn["pos_rw_m"], dtype=np.float64), (3,)).copy()
+        self._rot_rw = np.broadcast_to(np.asarray(pn["rot_rw_rad"], dtype=np.float64), (3,)).copy()
+        self._acc_psd = np.broadcast_to(np.asarray(pn["acc_psd"], dtype=np.float64), (3,)).copy()
+        self._alpha_psd = np.broadcast_to(np.asarray(pn["alpha_psd"], dtype=np.float64), (3,)).copy()
 
         p = self.params
         self.M_diag = np.array(
@@ -110,7 +132,13 @@ class TorpedoHydroEKF:
             ],
             dtype=np.float64,
         )
-        self.P = np.diag([0.03**2] * 3 + [0.12**2] * 3 + [0.35**2] * 3 + [0.60**2] * 3)
+        default_p0 = [0.03**2] * 3 + [0.12**2] * 3 + [0.35**2] * 3 + [0.60**2] * 3
+        self._P0 = np.diag(default_p0 if P0_diag is None else np.asarray(P0_diag, dtype=np.float64).reshape(12))
+        self.P = self._P0.copy()
+
+    def is_stale(self) -> bool:
+        """Return True if elapsed prediction time since last accepted update exceeds `max_coast_s`."""
+        return self.max_coast_s is not None and self.coast_time_s > self.max_coast_s
 
     def current_pose(self) -> np.ndarray:
         T = np.eye(4, dtype=np.float64)
@@ -120,6 +148,8 @@ class TorpedoHydroEKF:
 
     def _hydro_accel(self, R_wb: np.ndarray, nu: np.ndarray, tau_ctrl: np.ndarray) -> np.ndarray:
         """Compute 6-DoF body acceleration dot(nu) = M^{-1} (tau_ctrl - C(nu)nu - D(nu)nu - g(R))."""
+        if self.motion_model == "constant_velocity":
+            return np.zeros(6, dtype=np.float64)
         p = self.params
         d_lin = np.asarray(p.lin_drag, dtype=np.float64)
         d_quad = np.asarray(p.quad_drag, dtype=np.float64)
@@ -217,6 +247,7 @@ class TorpedoHydroEKF:
             return self.current_pose()
 
         self._last_dt = dt
+        self.coast_time_s += dt
         tau = np.zeros(6, dtype=np.float64) if tau_ctrl_body is None else np.asarray(tau_ctrl_body, dtype=np.float64)
         F = self.compute_discrete_jacobian(dt, tau)
         self.p_w, self.R_wb, self.v_b, self.w_b = self._propagate_state(
@@ -224,12 +255,11 @@ class TorpedoHydroEKF:
         )
 
         # Continuous-time PSD discretized over dt (strictly 0 when dt == 0!)
-        # Kinematic position/attitude diffusion + hydrodynamic acceleration PSD
-        q_pos = (0.012 ** 2) * dt + (1.0 / 3.0) * (0.28 ** 2) * (dt ** 3)
-        q_rot = (0.060 ** 2) * dt + (1.0 / 3.0) * (1.10 ** 2) * (dt ** 3)
-        q_vel = (0.28 ** 2) * dt
-        q_omg = (1.10 ** 2) * dt
-        Q_d = np.diag([q_pos] * 3 + [q_rot] * 3 + [q_vel] * 3 + [q_omg] * 3)
+        q_pos = (self._pos_rw ** 2) * dt + (1.0 / 3.0) * (self._acc_psd ** 2) * (dt ** 3)
+        q_rot = (self._rot_rw ** 2) * dt + (1.0 / 3.0) * (self._alpha_psd ** 2) * (dt ** 3)
+        q_vel = (self._acc_psd ** 2) * dt
+        q_omg = (self._alpha_psd ** 2) * dt
+        Q_d = np.diag(np.concatenate([q_pos, q_rot, q_vel, q_omg]))
 
         self.P = F @ self.P @ F.T + Q_d
         self.P = 0.5 * (self.P + self.P.T)
@@ -299,13 +329,15 @@ class TorpedoHydroEKF:
                         self.R_wb = T2[:3, :3].copy()
                         self.v_b = np.clip(self.R_wb.T @ (step12 / max(dt2, 1e-2)), -2.5, 2.5)
                         self.w_b = np.clip(Rotation.from_matrix(T1[:3, :3].T @ T2[:3, :3]).as_rotvec() / max(dt2, 1e-2), -3.0, 3.0)
-                        self.P = np.diag([0.03**2] * 3 + [0.12**2] * 3 + [0.35**2] * 3 + [0.60**2] * 3)
+                        self.P = self._P0.copy()
                         self._reject_buffer.clear()
+                        self.coast_time_s = 0.0
                         self.num_relocks += 1
                         return self.current_pose(), True
             return self.current_pose(), False
 
         self._reject_buffer.clear()
+        self.coast_time_s = 0.0
         self.num_accepted_updates += 1
 
         K = self.P @ H.T @ S_inv

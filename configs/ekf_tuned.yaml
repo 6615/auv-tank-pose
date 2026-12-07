@@ -1,0 +1,43 @@
+# Tuned constant-velocity EKF config (WP7.3, tuned ONLY on seeds 0..29; never tuned on README 48-frame test set)
+motion_model: constant_velocity
+max_coast_s: 1.0
+init_speed_m_s: 0.0
+tau_cruise_N: 0.0
+process_noise:
+  pos_rw_m: 0.002925
+  rot_rw_rad:
+  - 0.044285
+  - 0.041262
+  - 0.041262
+  acc_psd: 0.10884
+  alpha_psd:
+  - 0.865362
+  - 0.301052
+  - 0.301052
+P0_diag:
+- 0.000225
+- 0.000225
+- 0.000225
+- 0.0036
+- 0.0036
+- 0.0036
+- 0.1225
+- 0.1225
+- 0.1225
+- 0.2025
+- 0.2025
+- 0.2025
+measurement_noise:
+  pos_std_m: 0.005047
+  rot_std_rad:
+  - 0.030711
+  - 0.017947
+  - 0.017947
+  mahalanobis_gate: 3.5416
+  mono_lateral_std_m: 0.03
+  mono_depth_std_m: 1.8
+  mono_rot_std_rad:
+  - 0.45
+  - 0.12
+  - 0.12
+  mono_gate: 5.5

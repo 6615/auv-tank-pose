@@ -1,0 +1,20 @@
+{
+  "python": "3.12.13",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "executable": "/data/xiasong-auv-pose/envs/test-core-py312/bin/python",
+  "opencv_distributions": [
+    "opencv-python"
+  ],
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "cv2": "5.1.0",
+    "torch": null,
+    "torchvision": null,
+    "ultralytics": null,
+    "trimesh": null,
+    "open3d": null,
+    "pupil_apriltags": null
+  },
+  "script": "eval_ekf_pose_level"
+}

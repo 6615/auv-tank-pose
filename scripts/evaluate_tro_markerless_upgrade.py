@@ -26,7 +26,6 @@ from ultralytics import YOLO
 from auv_tank_pose import (
     SubmergedCamera,
     TROMarkerlessEstimator,
-    TorpedoHydroEKF,
     UnderwaterAprilTagEstimator,
     default_remus_apriltag_collar,
     degrade_underwater_image,
@@ -34,6 +33,7 @@ from auv_tank_pose import (
     extract_torpedo_roi,
 )
 from auv_tank_pose._compat import collect_runtime_metadata
+from auv_tank_pose.fusion import PoseFusion, build_ekf_from_config, load_ekf_config
 from auv_tank_pose.tro_markerless_pose import degrade_ood_camera_stream, full_uv_to_roi_norm
 
 
@@ -252,6 +252,21 @@ def main() -> None:
     parser.add_argument("--cad_decimation", choices=["auto", "open3d", "stride"], default="auto")
     parser.add_argument("--apriltag_init_strategy", choices=["legacy", "refine_all"], default="legacy")
     parser.add_argument("--tag_source", choices=["opencv", "apriltag_official"], default="opencv")
+    parser.add_argument(
+        "--tau_cruise",
+        type=float,
+        default=0.65,
+        help="Nominal surge thrust prior (N); legacy 0.65 matches the synthetic test curve speed and is unavailable on real hardware (pass 0 for general runs).",
+    )
+    parser.add_argument("--ekf_motion_model", choices=["hydro", "constant_velocity"], default="hydro")
+    parser.add_argument("--ekf_config", type=str, default=None, help="Optional YAML with EKF process/measurement noise and P0_diag")
+    parser.add_argument("--fusion_policy", choices=["legacy", "vision_first"], default="legacy")
+    parser.add_argument(
+        "--ekf_init_speed",
+        type=float,
+        default=0.30,
+        help="Initial body surge speed (m/s); legacy 0.30 comes from the synthetic test curve (pass 0 for general/tuned configs).",
+    )
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
@@ -308,21 +323,56 @@ def main() -> None:
     recs = {k: _new_bucket() for k in names}
     gt_traj = []
 
+    ekf_cfg = load_ekf_config(args.ekf_config)
+    meas_cfg = ekf_cfg.get("measurement_noise", {}) if isinstance(ekf_cfg.get("measurement_noise"), dict) else {}
+    max_coast_s = float(ekf_cfg.get("max_coast_s", 1.0))
+
+    def _make_fusion(default_pos_std: float, default_rot_std: tuple[float, float, float], default_gate: float) -> PoseFusion:
+        return PoseFusion(
+            ekf_factory=lambda T0: build_ekf_from_config(
+                T0,
+                motion_model=args.ekf_motion_model,
+                init_speed_m_s=args.ekf_init_speed,
+                ekf_cfg=ekf_cfg,
+                max_coast_s=max_coast_s,
+            ),
+            policy=args.fusion_policy,
+            max_coast_s=max_coast_s,
+            pos_std_m=float(meas_cfg.get("pos_std_m", default_pos_std)),
+            rot_std_rad=meas_cfg.get("rot_std_rad", default_rot_std),
+            mahalanobis_gate=float(meas_cfg.get("mahalanobis_gate", default_gate)),
+            mono_lateral_std_m=float(meas_cfg.get("mono_lateral_std_m", 0.030)),
+            mono_depth_std_m=float(meas_cfg.get("mono_depth_std_m", 1.80)),
+            mono_rot_std_rad=meas_cfg.get("mono_rot_std_rad", (0.45, 0.12, 0.12)),
+            mono_gate=float(meas_cfg.get("mono_gate", 5.5)),
+        )
+
+    def _to_vision_payload(res: dict) -> dict:
+        ok_v = bool(res.get("success", False))
+        na_v = int(res.get("num_active_views", 0)) if ok_v else 0
+        payload = {"success": ok_v, "num_active_views": na_v, "T_w_b": res.get("T_w_b") if ok_v else None}
+        if ok_v and na_v == 1:
+            cs = int(res["active_cam_idx"])
+            _, dw_s = cams[cs].pixel_to_water_ray_world(np.mean(res["uvs"][cs][res["viss"][cs]], axis=0)[None, :])
+            payload["cam_pos_w"] = cams[cs].T_w_c[:3, 3]
+            payload["obs_water_ray_dir_w"] = dw_s[0]
+        return payload
+
     # 100% Independent per-branch state variables (ZERO cross-branch sharing!)
     prev_a1 = None
     apriltag_ambiguous_frames = 0
     prev_a3 = None
     prev_a5s = None
-    ekf_a6: TorpedoHydroEKF | None = None
+    fusion_a6 = _make_fusion(0.011, (0.045, 0.022, 0.022), 6.5)
 
     prev_b1 = None
     prev_b2s = None
-    ekf_b3: TorpedoHydroEKF | None = None
+    fusion_b3 = _make_fusion(0.015, (0.060, 0.030, 0.030), 6.5)
 
     prev_c1 = None
-    ekf_c2: TorpedoHydroEKF | None = None
+    fusion_c2 = _make_fusion(0.016, (0.065, 0.032, 0.032), 6.5)
 
-    tau_cruise = np.array([0.65, 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
+    tau_cruise = np.array([float(args.tau_cruise), 0.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float64)
     in_fam_rng = np.random.default_rng(20261207)
     ood_rng = np.random.default_rng(990812)
 
@@ -390,31 +440,13 @@ def main() -> None:
             prev_a5s = T_a5s
         _rec(recs[k_a5s], T_a5s, prev_a5s, T_gt, r_a5s.get("num_active_views", 0), r_a5s.get("box_sources"))
 
-        # --- A6: T-RO + ZBuf-CAD + Hydro EKF (Strictly its own EKF history!) ---
-        prior_a6 = ekf_a6.current_pose() if ekf_a6 is not None else None
+        # --- A6: T-RO + ZBuf-CAD + EKF Fusion (Strictly its own EKF history!) ---
+        prior_a6 = fusion_a6.prior_pose()
         r_a6 = tro_est.estimate_pose(cams, [im1, im2], T_init_guess=prior_a6, use_cad_contour_refinement=True, allow_prior_box=True)
-        na_a6 = r_a6.get("num_active_views", 0) if r_a6.get("success") else 0
-        if ekf_a6 is None:
-            if na_a6 >= 2:
-                ekf_a6 = TorpedoHydroEKF(r_a6["T_w_b"], v_body_init=np.array([0.30, 0.0, 0.0]))
-                T_a6_sol = r_a6["T_w_b"]
-            else:
-                T_a6_sol = None
-        else:
-            ekf_a6.predict(dt, tau_ctrl_body=tau_cruise)
-            if na_a6 >= 2:
-                T_a6_sol, acc6 = ekf_a6.update_pose(r_a6["T_w_b"], pos_std_m=0.011, rot_std_rad=(0.045, 0.022, 0.022), mahalanobis_gate=6.5)
-                if not acc6:
-                    T_a6_sol = None
-            elif na_a6 == 1:
-                cs = int(r_a6["active_cam_idx"])
-                _, dw_s = cams[cs].pixel_to_water_ray_world(np.mean(r_a6["uvs"][cs][r_a6["viss"][cs]], axis=0)[None, :])
-                T_a6_sol, acc6 = ekf_a6.update_monocular_ray_pose(r_a6["T_w_b"], cam_pos_w=cams[cs].T_w_c[:3, 3], obs_water_ray_dir_w=dw_s[0])
-                if not acc6:
-                    T_a6_sol = None
-            else:
-                T_a6_sol = None
-        _rec(recs[k_a6], T_a6_sol, ekf_a6.current_pose() if ekf_a6 is not None else None, T_gt, na_a6, r_a6.get("box_sources"))
+        vis_a6 = _to_vision_payload(r_a6)
+        T_a6_sol, _ = fusion_a6.step(dt, vis_a6, tau_ctrl_body=tau_cruise)
+        T_a6_held = fusion_a6.prior_pose() if args.fusion_policy == "legacy" else T_a6_sol
+        _rec(recs[k_a6], T_a6_sol, T_a6_held, T_gt, vis_a6["num_active_views"], r_a6.get("box_sources"))
 
         # =================================================================================
         # Part B: In-Family Synthetic Underwater Optical Degradation (ZERO clean borrowing!)
@@ -449,31 +481,13 @@ def main() -> None:
             prev_b2s = T_b2s
         _rec(recs[k_b2s], T_b2s, prev_b2s, T_gt, na_b2s, r_b2s.get("box_sources"))
 
-        # B3: T-RO + CAD + Hydro EKF using ONLY B3's OWN degraded EKF history (ZERO clean sharing!)
-        prior_b3 = ekf_b3.current_pose() if ekf_b3 is not None else None
+        # B3: T-RO + CAD + EKF Fusion using ONLY B3's OWN degraded EKF history (ZERO clean sharing!)
+        prior_b3 = fusion_b3.prior_pose()
         r_b3 = tro_est.estimate_pose(cams, [im1_m, im2_m], T_init_guess=prior_b3, use_cad_contour_refinement=True, allow_prior_box=True)
-        na_b3 = r_b3.get("num_active_views", 0) if r_b3.get("success") else 0
-        if ekf_b3 is None:
-            if na_b3 >= 2:
-                ekf_b3 = TorpedoHydroEKF(r_b3["T_w_b"], v_body_init=np.array([0.30, 0.0, 0.0]))
-                T_b3_sol = r_b3["T_w_b"]
-            else:
-                T_b3_sol = None
-        else:
-            ekf_b3.predict(dt, tau_ctrl_body=tau_cruise)
-            if na_b3 >= 2:
-                T_b3_sol, accb = ekf_b3.update_pose(r_b3["T_w_b"], pos_std_m=0.015, rot_std_rad=(0.060, 0.030, 0.030), mahalanobis_gate=6.5)
-                if not accb:
-                    T_b3_sol = None
-            elif na_b3 == 1:
-                cs = int(r_b3["active_cam_idx"])
-                _, dw_s = cams[cs].pixel_to_water_ray_world(np.mean(r_b3["uvs"][cs][r_b3["viss"][cs]], axis=0)[None, :])
-                T_b3_sol, accb = ekf_b3.update_monocular_ray_pose(r_b3["T_w_b"], cam_pos_w=cams[cs].T_w_c[:3, 3], obs_water_ray_dir_w=dw_s[0])
-                if not accb:
-                    T_b3_sol = None
-            else:
-                T_b3_sol = None
-        _rec(recs[k_b3], T_b3_sol, ekf_b3.current_pose() if ekf_b3 is not None else None, T_gt, na_b3, r_b3.get("box_sources"))
+        vis_b3 = _to_vision_payload(r_b3)
+        T_b3_sol, _ = fusion_b3.step(dt, vis_b3, tau_ctrl_body=tau_cruise)
+        T_b3_held = fusion_b3.prior_pose() if args.fusion_policy == "legacy" else T_b3_sol
+        _rec(recs[k_b3], T_b3_sol, T_b3_held, T_gt, vis_b3["num_active_views"], r_b3.get("box_sources"))
 
         # =================================================================================
         # Part C: Out-of-Distribution (OOD) Degradation (Sediment + Glare + Blur + JPEG Q28)
@@ -494,36 +508,18 @@ def main() -> None:
                 pass
         _rec(recs[k_c1], T_c1_sol, prev_c1, T_gt, nv_c1)
 
-        prior_c2 = ekf_c2.current_pose() if ekf_c2 is not None else None
+        prior_c2 = fusion_c2.prior_pose()
         r_c2 = tro_est.estimate_pose(cams, [im1_o, im2_o], T_init_guess=prior_c2, use_cad_contour_refinement=True, allow_prior_box=True)
-        na_c2 = r_c2.get("num_active_views", 0) if r_c2.get("success") else 0
-        if ekf_c2 is None:
-            if na_c2 >= 2:
-                ekf_c2 = TorpedoHydroEKF(r_c2["T_w_b"], v_body_init=np.array([0.30, 0.0, 0.0]))
-                T_c2_sol = r_c2["T_w_b"]
-            else:
-                T_c2_sol = None
-        else:
-            ekf_c2.predict(dt, tau_ctrl_body=tau_cruise)
-            if na_c2 >= 2:
-                T_c2_sol, accc = ekf_c2.update_pose(r_c2["T_w_b"], pos_std_m=0.016, rot_std_rad=(0.065, 0.032, 0.032), mahalanobis_gate=6.5)
-                if not accc:
-                    T_c2_sol = None
-            elif na_c2 == 1:
-                cs = int(r_c2["active_cam_idx"])
-                _, dw_s = cams[cs].pixel_to_water_ray_world(np.mean(r_c2["uvs"][cs][r_c2["viss"][cs]], axis=0)[None, :])
-                T_c2_sol, accc = ekf_c2.update_monocular_ray_pose(r_c2["T_w_b"], cam_pos_w=cams[cs].T_w_c[:3, 3], obs_water_ray_dir_w=dw_s[0])
-                if not accc:
-                    T_c2_sol = None
-            else:
-                T_c2_sol = None
-        _rec(recs[k_c2], T_c2_sol, ekf_c2.current_pose() if ekf_c2 is not None else None, T_gt, na_c2, r_c2.get("box_sources"))
+        vis_c2 = _to_vision_payload(r_c2)
+        T_c2_sol, _ = fusion_c2.step(dt, vis_c2, tau_ctrl_body=tau_cruise)
+        T_c2_held = fusion_c2.prior_pose() if args.fusion_policy == "legacy" else T_c2_sol
+        _rec(recs[k_c2], T_c2_sol, T_c2_held, T_gt, vis_c2["num_active_views"], r_c2.get("box_sources"))
 
         # Save 100% honest, independent visual panels on Frame 18 (each panel uses ONLY its own predictions!)
         if f_idx == 18:
             p_clean = _render_roi_cad_panel(im1, cams[0], tro_est, r_a5s, T_a5s, "Clean Pure-Vis", T_gt)
             p_degr = _render_roi_cad_panel(im1_m, cams[0], tro_est, r_b2s, T_b2s, "Degraded Pure-Vis", T_gt)
-            p_ood = _render_roi_cad_panel(im1_o, cams[0], tro_est, r_c2, ekf_c2.current_pose() if ekf_c2 else T_c2_sol, "Unseen OOD+EKF", T_gt)
+            p_ood = _render_roi_cad_panel(im1_o, cams[0], tro_est, r_c2, T_c2_held if T_c2_held is not None else T_c2_sol, "Unseen OOD+EKF", T_gt)
             cv2.imwrite(str(fig_dir / f"tro_roi_cad_showcase{suf}.png"), np.hstack([p_clean, p_degr, p_ood]))
 
     gt_arr = np.array(gt_traj)
@@ -582,6 +578,11 @@ def main() -> None:
                     "apriltag_init_strategy": args.apriltag_init_strategy,
                     "tag_source": args.tag_source,
                     "apriltag_ambiguous_frames": apriltag_ambiguous_frames,
+                    "fusion_policy": args.fusion_policy,
+                    "ekf_motion_model": args.ekf_motion_model,
+                    "ekf_config": args.ekf_config,
+                    "tau_cruise": args.tau_cruise,
+                    "ekf_init_speed": args.ekf_init_speed,
                 }
             ),
             indent=2,
