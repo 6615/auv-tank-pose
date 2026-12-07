@@ -159,6 +159,8 @@ def main() -> None:
     parser.add_argument("--publish", action="store_true", help="Publish figures to docs/figures/ and JSON to docs/results/")
     parser.add_argument("--results_suffix", type=str, default="", help="Optional suffix appended before extension (e.g. _v2)")
     parser.add_argument("--device", type=str, default=None, help="Inference device (e.g. cuda:0 or cpu)")
+    parser.add_argument("--apriltag_init_strategy", choices=["legacy", "refine_all"], default="legacy")
+    parser.add_argument("--tag_source", choices=["opencv", "apriltag_official"], default="opencv")
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
@@ -185,7 +187,11 @@ def main() -> None:
     n_frames = len(frames)
 
     yolo_model = YOLO(args.yolo_weights)
-    tag_estimator = UnderwaterAprilTagEstimator(default_remus_apriltag_collar(tag_size_m=0.076))
+    tag_estimator = UnderwaterAprilTagEstimator(
+        default_remus_apriltag_collar(tag_size_m=0.076),
+        tag_source=args.tag_source,
+        init_strategy=args.apriltag_init_strategy,
+    )
 
     m_at = "1. AprilTag + Dual-Cam Snell Refractive (1080P)"
     m_mono = "2. Markerless YOLO-Pose (Mono Cam1 Only)"
@@ -201,6 +207,7 @@ def main() -> None:
 
     # Strictly isolated per-method state histories!
     prev_T_at = None
+    apriltag_ambiguous_frames = 0
     prev_T_mono = None
     prev_T_pin = None
     prev_T_ref = None
@@ -225,7 +232,11 @@ def main() -> None:
         res_at = tag_estimator.estimate_pose(cams_at, [img1_at, img2_at], T_init_guess=prev_T_at, force_pinhole=False)
         if res_at.get("success", False):
             T_at = res_at["T_w_b"]
-            prev_T_at = T_at
+            is_amb = bool(res_at.get("ambiguous", False))
+            if is_amb:
+                apriltag_ambiguous_frames += 1
+            if args.apriltag_init_strategy == "legacy" or not is_amb:
+                prev_T_at = T_at
             ok_at = True
         else:
             T_at = prev_T_at
@@ -450,7 +461,18 @@ def main() -> None:
     res_json.write_text(json.dumps(summary_out, indent=2), encoding="utf-8")
     meta_json = res_dir / f"sim_closed_loop_results{suf}.meta.json"
     meta_json.write_text(
-        json.dumps(collect_runtime_metadata({"script": "evaluate_sim_closed_loop", "device": args.device}), indent=2),
+        json.dumps(
+            collect_runtime_metadata(
+                {
+                    "script": "evaluate_sim_closed_loop",
+                    "device": args.device,
+                    "apriltag_init_strategy": args.apriltag_init_strategy,
+                    "tag_source": args.tag_source,
+                    "apriltag_ambiguous_frames": apriltag_ambiguous_frames,
+                }
+            ),
+            indent=2,
+        ),
         encoding="utf-8",
     )
 

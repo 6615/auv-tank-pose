@@ -232,20 +232,9 @@ def _set_pose_and_capture(sim, torpedo, cams_isaac, submerged_cams, pos_xyz: np.
 
 def _unseen_test_trajectory(n_frames: int) -> list[tuple[np.ndarray, np.ndarray]]:
     """48-frame 3D S-curve kinematic trajectory inside the 5.280 x 3.520 x 1.050 m glass tank."""
-    poses = []
-    for i in range(n_frames):
-        s = i / max(1, n_frames - 1)
-        x = 1.38 + 2.38 * s
-        y = 2.08 - 0.54 * s + 0.22 * np.sin(2.0 * np.pi * s)
-        z = 0.56 - 0.10 * np.sin(np.pi * s) + 0.04 * np.cos(3.0 * np.pi * s)
-        dx = 2.38
-        dy = -0.54 + 0.22 * 2.0 * np.pi * np.cos(2.0 * np.pi * s)
-        yaw_deg = float(np.degrees(np.arctan2(dy, dx)))
-        roll_deg = 24.0 * np.sin(2.0 * np.pi * s + 0.3)
-        pitch_deg = 7.5 * np.cos(2.0 * np.pi * s)
-        R_wb = Rotation.from_euler("xyz", [roll_deg, pitch_deg, yaw_deg], degrees=True).as_matrix()
-        poses.append((np.array([x, y, z], dtype=np.float64), R_wb))
-    return poses
+    from auv_tank_pose.trajectories import readme_test_trajectory
+
+    return readme_test_trajectory(n_frames=n_frames)
 
 
 def _compute_true_keypoint_vis(

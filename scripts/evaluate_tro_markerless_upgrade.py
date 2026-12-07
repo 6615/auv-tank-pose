@@ -250,6 +250,8 @@ def main() -> None:
     parser.add_argument("--results_suffix", type=str, default="", help="Optional suffix appended before extension (e.g. _v2)")
     parser.add_argument("--device", type=str, default="cuda:0", help="Inference device (cuda:0 or cpu)")
     parser.add_argument("--cad_decimation", choices=["auto", "open3d", "stride"], default="auto")
+    parser.add_argument("--apriltag_init_strategy", choices=["legacy", "refine_all"], default="legacy")
+    parser.add_argument("--tag_source", choices=["opencv", "apriltag_official"], default="opencv")
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
@@ -274,7 +276,11 @@ def main() -> None:
     frames = meta["frames"]
 
     yolo_model = YOLO(args.yolo_weights)
-    tag_est = UnderwaterAprilTagEstimator(default_remus_apriltag_collar(tag_size_m=0.076))
+    tag_est = UnderwaterAprilTagEstimator(
+        default_remus_apriltag_collar(tag_size_m=0.076),
+        tag_source=args.tag_source,
+        init_strategy=args.apriltag_init_strategy,
+    )
     tro_est = TROMarkerlessEstimator(
         args.yolo_weights,
         args.roi_weights,
@@ -304,6 +310,7 @@ def main() -> None:
 
     # 100% Independent per-branch state variables (ZERO cross-branch sharing!)
     prev_a1 = None
+    apriltag_ambiguous_frames = 0
     prev_a3 = None
     prev_a5s = None
     ekf_a6: TorpedoHydroEKF | None = None
@@ -331,8 +338,13 @@ def main() -> None:
         # --- A1: AprilTag ---
         r_at = tag_est.estimate_pose(cams_at, [im1_at, im2_at], T_init_guess=prev_a1)
         if r_at.get("success", False):
-            T_a1 = r_at["T_w_b"]; prev_a1 = T_a1
-            _rec(recs[k_a1], T_a1, prev_a1, T_gt, 2)
+            T_a1 = r_at["T_w_b"]
+            is_amb = bool(r_at.get("ambiguous", False))
+            if is_amb:
+                apriltag_ambiguous_frames += 1
+            if args.apriltag_init_strategy == "legacy" or not is_amb:
+                prev_a1 = T_a1
+            _rec(recs[k_a1], T_a1, T_a1, T_gt, 2)
         else:
             _rec(recs[k_a1], None, prev_a1, T_gt, 0)
 
@@ -567,6 +579,9 @@ def main() -> None:
                     "device": str(tro_est.device),
                     "cad_decimation_requested": args.cad_decimation,
                     "cad_decimation_used": tro_est.cad_refiner.decimation_used,
+                    "apriltag_init_strategy": args.apriltag_init_strategy,
+                    "tag_source": args.tag_source,
+                    "apriltag_ambiguous_frames": apriltag_ambiguous_frames,
                 }
             ),
             indent=2,

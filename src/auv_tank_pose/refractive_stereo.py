@@ -520,6 +520,29 @@ def estimate_pose_monocular_refractive(
     }
 
 
+def _pose_diff(T1: np.ndarray, T2: np.ndarray) -> Tuple[float, float]:
+    dt = float(np.linalg.norm(T1[:3, 3] - T2[:3, 3]))
+    tr = float(np.clip((np.trace(T1[:3, :3].T @ T2[:3, :3]) - 1.0) * 0.5, -1.0, 1.0))
+    ang_deg = float(np.degrees(np.arccos(tr)))
+    return dt, ang_deg
+
+
+def _dedup_pose_candidates(candidates: List[np.ndarray], tol_m: float = 1e-3, tol_deg: float = 0.1) -> List[np.ndarray]:
+    unique: List[np.ndarray] = []
+    for Tc in candidates:
+        if Tc is None or not np.all(np.isfinite(Tc)):
+            continue
+        is_dup = False
+        for Tu in unique:
+            dt, da = _pose_diff(Tc, Tu)
+            if dt < tol_m and da < tol_deg:
+                is_dup = True
+                break
+        if not is_dup:
+            unique.append(np.asarray(Tc, dtype=np.float64))
+    return unique
+
+
 def estimate_pose_multiview_refractive(
     cameras: List[SubmergedCamera],
     keypoints_body: np.ndarray,
@@ -531,13 +554,22 @@ def estimate_pose_multiview_refractive(
     force_pinhole: bool = False,
     max_ray_skew_m: float = 0.15,
     max_reproj_rmse_px: float = 25.0,
+    extra_init_candidates: Optional[List[np.ndarray]] = None,
+    init_strategy: str = "best_initial_cost",
+    ambiguity_ratio: float = 1.5,
+    tiebreak_prior: Optional[np.ndarray] = None,
+    prior_distance_scale: Tuple[float, float] = (0.10, 10.0),
 ) -> Dict[str, object]:
     """
     Estimate 6-DoF pose T_{W <- B} from multi-view 2D keypoints with:
       - Singularity-safe ray triangulation & true >max_ray_skew_m outlier rejection
       - Support for scalar (K,) or anisotropic (K,2) inverse-std weights
-      - Full 6-DoF Jacobian rank & physical forward-water-domain verification.
+      - Full 6-DoF Jacobian rank & physical forward-water-domain verification
+      - Optional multi-candidate refinement (`init_strategy="refine_all"`) with planar
+        ambiguity detection and prior/upright tie-breaking.
     """
+    if init_strategy not in ("best_initial_cost", "refine_all"):
+        raise ValueError(f"Unsupported init_strategy='{init_strategy}'; expected 'best_initial_cost' or 'refine_all'.")
     pts_b = np.asarray(keypoints_body, dtype=np.float64)
     n_kpts = pts_b.shape[0]
     n_cams = len(cameras)
@@ -593,7 +625,7 @@ def estimate_pose_multiview_refractive(
                 sq.append((((uv_p - observations_uv[c_idx][v]) * w_uv_sqrt_list[c_idx][v]) ** 2).ravel())
         return float(np.mean(np.concatenate(sq))) if sq else float("inf")
 
-    T_candidates = []
+    T_candidates: List[np.ndarray] = []
     if T_init_guess is not None and np.all(np.isfinite(T_init_guess)):
         T_candidates.append(np.asarray(T_init_guess, dtype=np.float64))
 
@@ -602,7 +634,13 @@ def estimate_pose_multiview_refractive(
         if np.linalg.matrix_rank(tb_arr - tb_arr.mean(axis=0), tol=5e-3) >= 2:
             T_candidates.append(_kabsch_se3(tb_arr, np.array(tri_w), np.array(tri_conf)))
 
-    if not T_candidates:
+    if extra_init_candidates:
+        for Tc in extra_init_candidates:
+            if Tc is not None and np.all(np.isfinite(Tc)):
+                T_candidates.append(np.asarray(Tc, dtype=np.float64))
+
+    need_mono_cand = (not T_candidates) or (init_strategy == "refine_all")
+    if need_mono_cand:
         for c_idx in np.argsort([-int(np.sum(v)) for v in vis_list]):
             if np.sum(vis_list[c_idx]) >= 4:
                 try:
@@ -620,12 +658,11 @@ def estimate_pose_multiview_refractive(
                 except Exception:
                     continue
 
+    if init_strategy == "refine_all":
+        T_candidates = _dedup_pose_candidates(T_candidates, tol_m=1e-3, tol_deg=0.1)
+
     if not T_candidates:
         raise ValueError("Insufficient valid/non-degenerate keypoints across views for 6D pose initialization.")
-
-    costs = [_eval_reproj_cost(Tc) for Tc in T_candidates]
-    T_init = T_candidates[int(np.argmin(costs))]
-    x0 = np.concatenate([Rotation.from_matrix(T_init[:3, :3]).as_rotvec(), T_init[:3, 3]])
 
     def residuals(x: np.ndarray) -> np.ndarray:
         R = Rotation.from_rotvec(x[:3]).as_matrix()
@@ -641,44 +678,170 @@ def estimate_pose_multiview_refractive(
             res_list.append((diff * w_uv_sqrt_list[c_idx][vis]).ravel())
         return np.concatenate(res_list) if res_list else np.full(6, 500.0)
 
-    if len(residuals(x0)) < 6:
-        raise ValueError("Fewer than 6 scalar measurements (<3 2D points); 6-DoF pose is underdetermined.")
-
     method = "lm" if robust_loss == "linear" else "trf"
-    kwargs = {"method": method, "xtol": 1e-10, "ftol": 1e-10}
+    ls_kwargs = {"method": method, "xtol": 1e-10, "ftol": 1e-10}
     if robust_loss != "linear":
-        kwargs["loss"] = robust_loss
-        kwargs["f_scale"] = 3.0
+        ls_kwargs["loss"] = robust_loss
+        ls_kwargs["f_scale"] = 3.0
 
-    sol = least_squares(residuals, x0, **kwargs)
-    T_opt = np.eye(4, dtype=np.float64)
-    T_opt[:3, :3] = Rotation.from_rotvec(sol.x[:3]).as_matrix()
-    T_opt[:3, 3] = sol.x[3:6]
+    def _refine_single(T_seed: np.ndarray) -> Dict[str, object]:
+        x0_s = np.concatenate([Rotation.from_matrix(T_seed[:3, :3]).as_rotvec(), T_seed[:3, 3]])
+        r0 = residuals(x0_s)
+        if len(r0) < 6:
+            raise ValueError("Fewer than 6 scalar measurements (<3 2D points); 6-DoF pose is underdetermined.")
+        sol = least_squares(residuals, x0_s, **ls_kwargs)
+        T_opt = np.eye(4, dtype=np.float64)
+        T_opt[:3, :3] = Rotation.from_rotvec(sol.x[:3]).as_matrix()
+        T_opt[:3, 3] = sol.x[3:6]
 
-    raw_sq = []
-    pts_w_final = pts_b @ T_opt[:3, :3].T + T_opt[:3, 3]
-    all_in_domain = True
-    for c_idx, cam in enumerate(cameras):
-        vis = vis_list[c_idx]
-        if np.any(vis):
-            uv_f, ok_f = cam.project_world_point(pts_w_final[vis], force_pinhole=force_pinhole, return_valid=True)
-            if not np.all(ok_f):
-                all_in_domain = False
-                break
-            diff = uv_f - observations_uv[c_idx][vis]
-            raw_sq.append((diff**2).ravel())
+        raw_sq = []
+        pts_w_final = pts_b @ T_opt[:3, :3].T + T_opt[:3, 3]
+        all_in_domain = True
+        for c_idx, cam in enumerate(cameras):
+            vis = vis_list[c_idx]
+            if np.any(vis):
+                uv_f, ok_f = cam.project_world_point(pts_w_final[vis], force_pinhole=force_pinhole, return_valid=True)
+                if not np.all(ok_f):
+                    all_in_domain = False
+                    break
+                diff = uv_f - observations_uv[c_idx][vis]
+                raw_sq.append((diff**2).ravel())
 
-    rmse_px = float(np.sqrt(np.mean(np.concatenate(raw_sq)))) if (raw_sq and all_in_domain) else float("inf")
-    _, s_jac, _ = np.linalg.svd(sol.jac, full_matrices=False)
-    well_posed = len(s_jac) == 6 and s_jac[-1] > 1e-6 * max(s_jac[0], 1.0)
+        rmse_px = float(np.sqrt(np.mean(np.concatenate(raw_sq)))) if (raw_sq and all_in_domain) else float("inf")
+        _, s_jac, _ = np.linalg.svd(sol.jac, full_matrices=False)
+        well_posed = len(s_jac) == 6 and s_jac[-1] > 1e-6 * max(s_jac[0], 1.0)
+        eff_cost = float(sol.cost) if (sol.success and all_in_domain and well_posed and np.isfinite(sol.cost)) else float("inf")
+        return {
+            "T_w_b": T_opt,
+            "T_init": T_seed,
+            "cost": eff_cost,
+            "n_res": int(len(r0)),
+            "reproj_rmse_px": rmse_px,
+            "jacobian_min_sv": float(s_jac[-1]) if len(s_jac) == 6 else 0.0,
+            "jacobian_cond": float(s_jac[0] / max(s_jac[-1], 1e-15)) if len(s_jac) == 6 else float("inf"),
+            "success": bool(sol.success and all_in_domain and well_posed and rmse_px <= max_reproj_rmse_px),
+        }
+
+    if init_strategy == "best_initial_cost":
+        costs = [_eval_reproj_cost(Tc) for Tc in T_candidates]
+        T_init = T_candidates[int(np.argmin(costs))]
+        best = _refine_single(T_init)
+        return {
+            "T_w_b": best["T_w_b"],
+            "T_init": best["T_init"],
+            "reproj_rmse_px": best["reproj_rmse_px"],
+            "jacobian_min_sv": best["jacobian_min_sv"],
+            "jacobian_cond": best["jacobian_cond"],
+            "mean_ray_skew_m": float(np.mean(ray_errs)) if ray_errs else 0.0,
+            "triangulated_points_world": np.array(tri_w),
+            "success": best["success"],
+            "ambiguous": False,
+            "selected_by": "legacy",
+            "num_init_candidates": len(T_candidates),
+            "cost_ratio_second_best": float("nan"),
+            "candidate_costs": [float(c) for c in costs],
+        }
+
+    # init_strategy == "refine_all"
+    ls_kwargs_all = dict(ls_kwargs)
+    ls_kwargs_all["max_nfev"] = 60
+
+    def _refine_all_single(T_seed: np.ndarray) -> Dict[str, object]:
+        x0_s = np.concatenate([Rotation.from_matrix(T_seed[:3, :3]).as_rotvec(), T_seed[:3, 3]])
+        r0 = residuals(x0_s)
+        if len(r0) < 6:
+            raise ValueError("Fewer than 6 scalar measurements (<3 2D points); 6-DoF pose is underdetermined.")
+        sol = least_squares(residuals, x0_s, **ls_kwargs_all)
+        T_opt = np.eye(4, dtype=np.float64)
+        T_opt[:3, :3] = Rotation.from_rotvec(sol.x[:3]).as_matrix()
+        T_opt[:3, 3] = sol.x[3:6]
+
+        raw_sq = []
+        pts_w_final = pts_b @ T_opt[:3, :3].T + T_opt[:3, 3]
+        all_in_domain = True
+        for c_idx, cam in enumerate(cameras):
+            vis = vis_list[c_idx]
+            if np.any(vis):
+                uv_f, ok_f = cam.project_world_point(pts_w_final[vis], force_pinhole=force_pinhole, return_valid=True)
+                if not np.all(ok_f):
+                    all_in_domain = False
+                    break
+                diff = uv_f - observations_uv[c_idx][vis]
+                raw_sq.append((diff**2).ravel())
+
+        rmse_px = float(np.sqrt(np.mean(np.concatenate(raw_sq)))) if (raw_sq and all_in_domain) else float("inf")
+        _, s_jac, _ = np.linalg.svd(sol.jac, full_matrices=False)
+        well_posed = len(s_jac) == 6 and s_jac[-1] > 1e-6 * max(s_jac[0], 1.0)
+        eff_cost = float(sol.cost) if (sol.success and all_in_domain and well_posed and np.isfinite(sol.cost)) else float("inf")
+        return {
+            "T_w_b": T_opt,
+            "T_init": T_seed,
+            "cost": eff_cost,
+            "n_res": int(len(r0)),
+            "reproj_rmse_px": rmse_px,
+            "jacobian_min_sv": float(s_jac[-1]) if len(s_jac) == 6 else 0.0,
+            "jacobian_cond": float(s_jac[0] / max(s_jac[-1], 1e-15)) if len(s_jac) == 6 else float("inf"),
+            "success": bool(sol.success and all_in_domain and well_posed and rmse_px <= max_reproj_rmse_px),
+        }
+
+    refined = [_refine_all_single(Tc) for Tc in T_candidates]
+    cand_costs = [float(r["cost"]) for r in refined]
+    best_idx = int(np.argmin(cand_costs))
+    best = refined[best_idx]
+    c1 = cand_costs[best_idx]
+
+    # Find distinct runner-up (> 5 mm or > 1 deg from best)
+    c2 = float("inf")
+    rmse2 = float("inf")
+    for idx_r, r in enumerate(refined):
+        if idx_r == best_idx or not np.isfinite(r["cost"]):
+            continue
+        dt_b, da_b = _pose_diff(r["T_w_b"], best["T_w_b"])
+        if dt_b > 0.005 or da_b > 1.0:
+            if r["cost"] < c2:
+                c2 = r["cost"]
+                rmse2 = float(r["reproj_rmse_px"])
+
+    eps_cost = 0.5 * best["n_res"] * (0.05**2)
+    ratio = float((c2 + eps_cost) / (c1 + eps_cost)) if (np.isfinite(c1) and np.isfinite(c2)) else float("inf")
+    # Also detect noise-floor planar ambiguity when a distinct minimum fits within sub-pixel noise (<= 1.0 px RMSE)
+    both_subpixel = np.isfinite(rmse2) and rmse2 <= 1.0 and float(best["reproj_rmse_px"]) <= 1.0
+
+    ambiguous = False
+    selected_by = "cost"
+    chosen = best
+    if np.isfinite(c1) and (ratio < ambiguity_ratio or both_subpixel):
+        ambiguous = True
+        near_opt = [
+            r
+            for r in refined
+            if np.isfinite(r["cost"])
+            and (r["cost"] <= ambiguity_ratio * c1 + eps_cost or (both_subpixel and float(r["reproj_rmse_px"]) <= 1.0))
+        ]
+        prior = tiebreak_prior if tiebreak_prior is not None else T_init_guess
+        if prior is not None and np.all(np.isfinite(prior)):
+            s_m, s_deg = float(prior_distance_scale[0]), float(prior_distance_scale[1])
+            chosen = min(
+                near_opt,
+                key=lambda r: _pose_diff(r["T_w_b"], prior)[0] / s_m + _pose_diff(r["T_w_b"], prior)[1] / s_deg,
+            )
+            selected_by = "prior"
+        else:
+            chosen = max(near_opt, key=lambda r: float(r["T_w_b"][2, 2]))
+            selected_by = "upright"
 
     return {
-        "T_w_b": T_opt,
-        "T_init": T_init,
-        "reproj_rmse_px": rmse_px,
-        "jacobian_min_sv": float(s_jac[-1]) if len(s_jac) == 6 else 0.0,
-        "jacobian_cond": float(s_jac[0] / max(s_jac[-1], 1e-15)) if len(s_jac) == 6 else float("inf"),
+        "T_w_b": chosen["T_w_b"],
+        "T_init": chosen["T_init"],
+        "reproj_rmse_px": chosen["reproj_rmse_px"],
+        "jacobian_min_sv": chosen["jacobian_min_sv"],
+        "jacobian_cond": chosen["jacobian_cond"],
         "mean_ray_skew_m": float(np.mean(ray_errs)) if ray_errs else 0.0,
         "triangulated_points_world": np.array(tri_w),
-        "success": bool(sol.success and all_in_domain and well_posed and rmse_px <= max_reproj_rmse_px),
+        "success": chosen["success"],
+        "ambiguous": ambiguous,
+        "selected_by": selected_by,
+        "num_init_candidates": len(T_candidates),
+        "cost_ratio_second_best": ratio,
+        "candidate_costs": cand_costs,
     }
