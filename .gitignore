@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+
+# Heavy assets / datasets / checkpoints (keep repo lightweight for review & PRs)
+datasets/
+weights/
+third_party/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.stl
+*.obj
+*.usd
+*.usda
+*.usdc
+*.bag
+
+# Local / OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log
+/tmp/

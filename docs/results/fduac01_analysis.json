@@ -1,0 +1,66 @@
+{
+  "camera_model": "FOUNDER FD-UAC-01 (Nominal Uncalibrated Prior)",
+  "tank_inner_glass_xyz_m": [
+    5.28,
+    3.52,
+    1.28
+  ],
+  "water_depth_m": 1.05,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "baseline_m": 5.743,
+  "fov_from_nominal_K_and_IOR": {
+    "hfov_air_deg": 89.64,
+    "vfov_air_deg": 58.39,
+    "dfov_air_deg": 97.49,
+    "hfov_water_deg": 63.87,
+    "vfov_water_deg": 42.94,
+    "dfov_water_deg": 68.69
+  },
+  "coverage_with_parallax_conditioning": {
+    "min_parallax_threshold_deg": 2.0,
+    "min_observed_dual_parallax_in_core_deg": 0.26,
+    "full_tank_midplane_well_conditioned_dual_pct": 54.7,
+    "full_tank_midplane_any_cam_pct": 95.2,
+    "core_workspace_3d_well_conditioned_dual_pct": 85.5,
+    "core_workspace_3d_inframe_dual_pct": 85.8,
+    "core_workspace_3d_any_cam_pct": 100.0
+  },
+  "pixel_scales": {
+    "Near_Cam1 (1.38, 2.08, 0.55)": {
+      "dist_cam1_m": 2.2,
+      "dist_cam2_m": 3.88,
+      "remus_px_cam1": 456,
+      "remus_px_cam2": 258,
+      "tag76mm_px_cam1": 44.5,
+      "tag76mm_px_cam2": 25.2
+    },
+    "Tank_Center (2.64, 1.76, 0.55)": {
+      "dist_cam1_m": 2.87,
+      "dist_cam2_m": 2.87,
+      "remus_px_cam1": 349,
+      "remus_px_cam2": 349,
+      "tag76mm_px_cam1": 34.1,
+      "tag76mm_px_cam2": 34.1
+    },
+    "Near_Cam2 (3.76, 1.54, 0.55)": {
+      "dist_cam1_m": 3.78,
+      "dist_cam2_m": 2.19,
+      "remus_px_cam1": 265,
+      "remus_px_cam2": 457,
+      "tag76mm_px_cam1": 25.9,
+      "tag76mm_px_cam2": 44.6
+    }
+  },
+  "theoretical_geometric_noise_bound_not_image_detector": {
+    "methodology_note": "Ideal all-7-keypoints-visible 3D projection perturbed by i.i.d. Gaussian pixel noise (no image rendering, occlusion, or detector).",
+    "sigma_0p35px_snell_mean_pos_mm": 0.89,
+    "sigma_0p35px_snell_mean_rot_deg": 0.17,
+    "sigma_1p65px_snell_mean_pos_mm": 4.94,
+    "sigma_1p65px_snell_pitch_yaw_deg": 0.17,
+    "sigma_1p65px_snell_roll_deg": 0.84,
+    "sigma_1p65px_naive_pinhole_pos_mm": 267.44
+  }
+}

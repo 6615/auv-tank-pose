@@ -1,0 +1,102 @@
+# 玻璃拖曳水池 + FOUNDER FD-UAC-01 水下对角双相机 + REMUS 鱼雷型 AUV 参数配置
+# 原始依据与证据边界（原件均位于 docs/raw_inputs/）：
+#   1. docs/raw_inputs/04_Towing_Tank_Upgrade_raw.stl (316,756面总成)：
+#      - 实测四面 16.0 mm 壁板内壁净空间：长 X = 5.280 m × 宽 Y = 3.520 m × 壁高 Z = 1.280 m
+#      - 局部钢梁长 5.372 m、端框跨度 5.452 m、钢架外宽 3.692 m、单根长导轨 5.530 m
+#      - 含竖直拖杆支座 (60.15 x 60.0 x 73.77 mm 接入艇背前中段)，不含编码器精度或力传感器量程指标
+#   2. docs/raw_inputs/01_gantry_envelope_diagram.jpg：
+#      - 标称“龙门架内部可用尺寸” X = 5.60 m, Y = 3.68 m, “净高” Z = 0.92 m, 龙门系初始点 P0 = (1.47, 2.10, 0.90) m
+#      - 注：图纸未给出龙门架原点 O 到玻璃水池内角原点的实测刚体偏置 T_{tank <- gantry}，现场需用钢尺/全站仪或池内控制点配准
+#   3. docs/raw_inputs/03_camera_FD-UAC-01_datasheet.jpg：
+#      - FOUNDER FD-UAC-01：1920x1080, 2.8mm 定焦 (低照度测试条件 F1.2), 50m 防水, 316L 不锈钢平面视窗壳体
+#      - 尺寸图实测：筒径 Ø70 mm, 筒长 95.80 mm, 含穿舱头总长 109.80 mm, 底座 75x80 mm, 筒底高 55 mm, 光轴圆心高 90 mm, 总高 125 mm
+#      - 支架底面旋转调节弧槽标注 Ø40 / Ø47 / Ø54 mm (非镜头有效通光孔径)；自带 10 m 穿舱网线，支持 RTSP/RTP/RTCP/NTP/ONVIF
+#   4. docs/raw_inputs/02_REMUS_raw.stl：
+#      - 外壳水密网格 84,960 面：轴向长 0.778428 m, 翼展宽 0.157162 m, 上下总高 0.157795 m, 主筒直径 0.11457 m
+#      - 外壳封闭排水体积 6.736042 L (淡水排水质量 6.736 kg，浮心形心相对视觉原点 [+0.036840, 0.0, +0.003406] m；真实干重、CG 与 BG 需实物称重与倾斜试验测定)
+
+tank:
+  length_m: 5.280                       # 水池世界系 +X：玻璃内壁净长 (STL 实测)
+  width_m: 3.520                        # 水池世界系 +Y：玻璃内壁净宽 (STL 实测)
+  height_m: 1.280                       # 水池世界系 +Z (竖直向上)：四壁高度 (STL 实测)
+  glass_thickness_m: 0.016              # 四壁厚度 16.0 mm (STL 实测)
+  water_depth_m: 1.05                   # 拟定仿真与实验水深 (现场可调，需实测液面高度)
+  gantry_diagram_usable_xyz_m: [5.60, 3.68, 0.92]
+  gantry_diagram_p0_in_gantry_frame_m: [1.47, 2.10, 0.90]
+  tank_to_gantry_transform_calibrated: false
+
+media:
+  # 标称光学折射率（现场需结合水温与视窗材质标定核实）
+  nominal_uncalibrated_prior: true
+  n_air: 1.0003
+  n_glass: 1.5200
+  n_water: 1.3330
+
+cameras:
+  model: "FOUNDER FD-UAC-01"
+  # 实事求是声明：当前采集器按主机抓帧单调时钟配对并检查序号递增；真机双机曝光偏移需用闪光事件独立测定
+  sync_mode: "host_monotonic_arrival_paired_requires_flash_sync_calib"
+  resolution: [1920, 1080]
+  nominal_uncalibrated_prior: true      # 下述 fx/fy/cx/cy 与视窗空气距/玻璃厚均为仿真标称先验，真机下水前须逐机做空气畸变标定与水下折射标定
+  housing_dimensions_mm:
+    cylinder_diameter_mm: 70.0
+    cylinder_length_mm: 95.8
+    total_length_with_gland_mm: 109.8
+    bracket_base_mm: [75.0, 80.0]
+    cylinder_bottom_height_from_base_mm: 55.0
+    optical_axis_height_from_base_mm: 90.0
+    overall_height_mm: 125.0
+    bracket_mount_arc_slots_diameter_mm: [40.0, 47.0, 54.0]
+    cable_length_m: 10.0
+
+  # 机位设计：
+  #   1) 距两内壁均留 0.22 m (沿光轴反方向至最近侧壁 > 264 mm，充裕容纳 109.8 mm 壳体、支架与 Ø16 穿舱尾线弯折半径)
+  #   2) 高低错位布置 (Cam1 Z=0.42m, Cam2 Z=0.68m，高差 26 cm)，将 180° 对向共线退化线倾斜移出水平巡航面（核心 3D 工作区 85.5% 满足 >=2° 视差条件）
+  cam_1:
+    position_world_m: [0.22, 0.22, 0.42]
+    look_at_world_m:  [2.64, 1.76, 0.54]
+    fx: 965.5
+    fy: 965.5
+    cx: 960.0
+    cy: 540.0
+    dist_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+    port_type: "flat_port"
+    port_distance_m: 0.008
+    port_glass_thickness_m: 0.005
+
+  cam_2:
+    position_world_m: [5.06, 3.30, 0.68]
+    look_at_world_m:  [2.64, 1.76, 0.54]
+    fx: 965.5
+    fy: 965.5
+    cx: 960.0
+    cy: 540.0
+    dist_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+    port_type: "flat_port"
+    port_distance_m: 0.008
+    port_glass_thickness_m: 0.005
+
+torpedo_auv:
+  # 标准视觉本体坐标系: +X 朝机首, +Y 朝左舷, +Z 朝背部凸台
+  raw_stl_path: "datasets/models/REMUS_raw.stl"
+  cad_mesh_path: "datasets/models/REMUS_metric_outer.obj"
+  usd_path: "datasets/models/REMUS_metric.usd"
+  towing_facility_mesh_path: "datasets/models/Towing_Tank_Facility_metric.obj"
+  dorsal_sting_mount_half_span_m: 0.045  # STL 实测顶部竖直拖杆支座宽 60.15 mm (留余量 ±45 mm)
+  hull_length_m: 0.778428
+  hull_diameter_m: 0.114570
+  fin_span_m: 0.157162
+  outer_displaced_volume_l: 6.736042
+  freshwater_displaced_mass_kg: 6.736042 # 标称淡水排水质量 (真实干重与惯量待实测)
+  center_of_buoyancy_in_visual_body_m: [0.036840, 0.000000, 0.003406]
+  hydro_and_mass_nominal_prior: true
+
+  # 严格吸附于 REMUS_metric_outer.obj 外表面三角网格的 7 个三维几何特征点 (表面残差 < 1e-6 mm)
+  keypoints_body_m:
+    nose_tip:          [ 0.389214,  0.000000,  0.019414]
+    tail_tip:          [-0.389205, -0.000001,  0.000621]
+    dorsal_tower_top:  [ 0.314791,  0.000000,  0.082691]
+    dorsal_fin_tip:    [-0.356391, -0.000400,  0.088372]
+    ventral_fin_tip:   [-0.323280,  0.000002, -0.069409]
+    port_fin_tip:      [-0.355800,  0.078581,  0.010195]
+    starboard_fin_tip: [-0.355798, -0.078581,  0.009338]

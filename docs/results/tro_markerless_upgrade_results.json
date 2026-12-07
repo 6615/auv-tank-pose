@@ -1,0 +1,377 @@
+{
+  "A1. AprilTag + Snell (1080P Marker Reference)": {
+    "dual_solved_frames": 48,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 0,
+    "solved_only": {
+      "count": 48,
+      "mean_pos_mm": 77.21,
+      "median_pos_mm": 7.99,
+      "mean_pitch_yaw_deg": 12.67,
+      "mean_roll_deg": 10.15,
+      "median_roll_deg": 0.22,
+      "mean_rot_deg": 25.94,
+      "median_rot_deg": 0.33
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 48,
+      "mean_pos_mm": 77.21,
+      "median_pos_mm": 7.99,
+      "mean_pitch_yaw_deg": 12.67,
+      "mean_roll_deg": 10.15,
+      "median_roll_deg": 0.22,
+      "mean_rot_deg": 25.94,
+      "median_rot_deg": 0.33
+    },
+    "box_source_counts": {}
+  },
+  "A2. Full-Image YOLO + Naive Pinhole (No Refraction)": {
+    "dual_solved_frames": 32,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 16,
+    "solved_only": {
+      "count": 32,
+      "mean_pos_mm": 290.55,
+      "median_pos_mm": 306.82,
+      "mean_pitch_yaw_deg": 12.18,
+      "mean_roll_deg": 15.6,
+      "median_roll_deg": 17.14,
+      "mean_rot_deg": 26.71,
+      "median_rot_deg": 26.17
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 32,
+      "mean_pos_mm": 290.55,
+      "median_pos_mm": 306.82,
+      "mean_pitch_yaw_deg": 12.18,
+      "mean_roll_deg": 15.6,
+      "median_roll_deg": 17.14,
+      "mean_rot_deg": 26.71,
+      "median_rot_deg": 26.17
+    },
+    "box_source_counts": {}
+  },
+  "A3. V1: Full-Image YOLO + Snell (Baseline)": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 5,
+    "solved_only": {
+      "count": 43,
+      "mean_pos_mm": 30.93,
+      "median_pos_mm": 20.03,
+      "mean_pitch_yaw_deg": 2.88,
+      "mean_roll_deg": 14.32,
+      "median_roll_deg": 16.65,
+      "mean_rot_deg": 16.55,
+      "median_rot_deg": 17.84
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 43,
+      "mean_pos_mm": 30.93,
+      "median_pos_mm": 20.03,
+      "mean_pitch_yaw_deg": 2.88,
+      "mean_roll_deg": 14.32,
+      "median_roll_deg": 16.65,
+      "mean_rot_deg": 16.55,
+      "median_rot_deg": 17.84
+    },
+    "box_source_counts": {}
+  },
+  "A4. V2: T-RO ROI-DSNT + Snell (Cold-Start, No CAD)": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 5,
+    "solved_only": {
+      "count": 43,
+      "mean_pos_mm": 20.68,
+      "median_pos_mm": 6.52,
+      "mean_pitch_yaw_deg": 0.79,
+      "mean_roll_deg": 2.96,
+      "median_roll_deg": 1.64,
+      "mean_rot_deg": 3.84,
+      "median_rot_deg": 2.11
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 43,
+      "mean_pos_mm": 20.68,
+      "median_pos_mm": 6.52,
+      "mean_pitch_yaw_deg": 0.79,
+      "mean_roll_deg": 2.96,
+      "median_roll_deg": 1.64,
+      "mean_rot_deg": 3.84,
+      "median_rot_deg": 2.11
+    },
+    "box_source_counts": {
+      "rejected_evidence_yolo_raw": 5,
+      "yolo_raw": 91
+    }
+  },
+  "A5a. V2+: T-RO ROI-DSNT + ZBuf-CAD (Per-Frame Cold-Start)": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 5,
+    "solved_only": {
+      "count": 43,
+      "mean_pos_mm": 17.94,
+      "median_pos_mm": 6.52,
+      "mean_pitch_yaw_deg": 0.7,
+      "mean_roll_deg": 2.95,
+      "median_roll_deg": 1.64,
+      "mean_rot_deg": 3.66,
+      "median_rot_deg": 2.11
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 43,
+      "mean_pos_mm": 17.94,
+      "median_pos_mm": 6.52,
+      "mean_pitch_yaw_deg": 0.7,
+      "mean_roll_deg": 2.95,
+      "median_roll_deg": 1.64,
+      "mean_rot_deg": 3.66,
+      "median_rot_deg": 2.11
+    },
+    "box_source_counts": {
+      "rejected_evidence_yolo_raw": 5,
+      "yolo_raw": 91
+    }
+  },
+  "A5b. V2+: T-RO ROI-DSNT + ZBuf-CAD (Self-History Pure Vision)": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 5,
+    "no_solution_frames": 0,
+    "solved_only": {
+      "count": 48,
+      "mean_pos_mm": 47.29,
+      "median_pos_mm": 6.85,
+      "mean_pitch_yaw_deg": 0.89,
+      "mean_roll_deg": 3.23,
+      "median_roll_deg": 1.8,
+      "mean_rot_deg": 3.99,
+      "median_rot_deg": 2.27
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 48,
+      "mean_pos_mm": 47.29,
+      "median_pos_mm": 6.85,
+      "mean_pitch_yaw_deg": 0.89,
+      "mean_roll_deg": 3.23,
+      "median_roll_deg": 1.8,
+      "mean_rot_deg": 3.99,
+      "median_rot_deg": 2.27
+    },
+    "box_source_counts": {
+      "rejected_evidence_yolo_raw": 5,
+      "yolo_raw": 91
+    }
+  },
+  "A6. V2+ Full: T-RO + ZBuf-CAD + Hydro EKF": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 4,
+    "no_solution_frames": 1,
+    "solved_only": {
+      "count": 47,
+      "mean_pos_mm": 18.17,
+      "median_pos_mm": 6.41,
+      "mean_pitch_yaw_deg": 0.81,
+      "mean_roll_deg": 5.97,
+      "median_roll_deg": 4.62,
+      "mean_rot_deg": 6.36,
+      "median_rot_deg": 4.85
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 47,
+      "mean_pos_mm": 18.17,
+      "median_pos_mm": 6.41,
+      "mean_pitch_yaw_deg": 0.81,
+      "mean_roll_deg": 5.97,
+      "median_roll_deg": 4.62,
+      "mean_rot_deg": 6.36,
+      "median_rot_deg": 4.85
+    },
+    "box_source_counts": {
+      "rejected_evidence_yolo_raw": 5,
+      "yolo_raw": 91
+    }
+  },
+  "B1. In-Family Degraded: V1 Full-Image YOLO + Snell": {
+    "dual_solved_frames": 21,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 27,
+    "solved_only": {
+      "count": 21,
+      "mean_pos_mm": 67.4,
+      "median_pos_mm": 38.85,
+      "mean_pitch_yaw_deg": 3.88,
+      "mean_roll_deg": 17.72,
+      "median_roll_deg": 19.35,
+      "mean_rot_deg": 19.87,
+      "median_rot_deg": 20.69
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 41,
+      "mean_pos_mm": 84.45,
+      "median_pos_mm": 57.7,
+      "mean_pitch_yaw_deg": 3.69,
+      "mean_roll_deg": 15.69,
+      "median_roll_deg": 16.61,
+      "mean_rot_deg": 17.68,
+      "median_rot_deg": 16.84
+    },
+    "box_source_counts": {}
+  },
+  "B2a. In-Family Degraded: T-RO + CAD (Per-Frame Cold-Start)": {
+    "dual_solved_frames": 33,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 15,
+    "solved_only": {
+      "count": 33,
+      "mean_pos_mm": 24.37,
+      "median_pos_mm": 8.97,
+      "mean_pitch_yaw_deg": 0.87,
+      "mean_roll_deg": 4.61,
+      "median_roll_deg": 2.03,
+      "mean_rot_deg": 5.42,
+      "median_rot_deg": 2.83
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 33,
+      "mean_pos_mm": 24.37,
+      "median_pos_mm": 8.97,
+      "mean_pitch_yaw_deg": 0.87,
+      "mean_roll_deg": 4.61,
+      "median_roll_deg": 2.03,
+      "mean_rot_deg": 5.42,
+      "median_rot_deg": 2.83
+    },
+    "box_source_counts": {
+      "yolo_enhanced": 17,
+      "rejected_evidence_yolo_raw": 2,
+      "yolo_raw": 64,
+      "none": 12,
+      "rejected_evidence_yolo_enhanced": 1
+    }
+  },
+  "B2b. In-Family Degraded: T-RO + CAD (Self-History Pure Vision)": {
+    "dual_solved_frames": 41,
+    "mono_solved_frames": 7,
+    "no_solution_frames": 0,
+    "solved_only": {
+      "count": 48,
+      "mean_pos_mm": 42.56,
+      "median_pos_mm": 11.74,
+      "mean_pitch_yaw_deg": 1.05,
+      "mean_roll_deg": 4.85,
+      "median_roll_deg": 2.69,
+      "mean_rot_deg": 5.64,
+      "median_rot_deg": 3.51
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 48,
+      "mean_pos_mm": 42.56,
+      "median_pos_mm": 11.74,
+      "mean_pitch_yaw_deg": 1.05,
+      "mean_roll_deg": 4.85,
+      "median_roll_deg": 2.69,
+      "mean_rot_deg": 5.64,
+      "median_rot_deg": 3.51
+    },
+    "box_source_counts": {
+      "yolo_enhanced": 17,
+      "rejected_evidence_yolo_raw": 2,
+      "yolo_raw": 64,
+      "none": 3,
+      "rejected_evidence_prior_proj": 1,
+      "prior_proj": 8,
+      "rejected_evidence_yolo_enhanced": 1
+    }
+  },
+  "B3. In-Family Degraded: T-RO + CAD + Hydro EKF": {
+    "dual_solved_frames": 40,
+    "mono_solved_frames": 3,
+    "no_solution_frames": 5,
+    "solved_only": {
+      "count": 43,
+      "mean_pos_mm": 28.75,
+      "median_pos_mm": 9.34,
+      "mean_pitch_yaw_deg": 1.05,
+      "mean_roll_deg": 7.0,
+      "median_roll_deg": 5.07,
+      "mean_rot_deg": 7.48,
+      "median_rot_deg": 5.21
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 43,
+      "mean_pos_mm": 28.75,
+      "median_pos_mm": 9.34,
+      "mean_pitch_yaw_deg": 1.05,
+      "mean_roll_deg": 7.0,
+      "median_roll_deg": 5.07,
+      "mean_rot_deg": 7.48,
+      "median_rot_deg": 5.21
+    },
+    "box_source_counts": {
+      "yolo_enhanced": 17,
+      "rejected_evidence_yolo_raw": 2,
+      "yolo_raw": 64,
+      "none": 3,
+      "rejected_evidence_prior_proj": 2,
+      "prior_proj": 7,
+      "rejected_evidence_yolo_enhanced": 1
+    }
+  },
+  "C1. Unseen OOD Stream: V1 Full-Image YOLO + Snell": {
+    "dual_solved_frames": 43,
+    "mono_solved_frames": 0,
+    "no_solution_frames": 5,
+    "solved_only": {
+      "count": 43,
+      "mean_pos_mm": 33.06,
+      "median_pos_mm": 23.03,
+      "mean_pitch_yaw_deg": 3.37,
+      "mean_roll_deg": 13.87,
+      "median_roll_deg": 15.48,
+      "mean_rot_deg": 16.72,
+      "median_rot_deg": 17.11
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 43,
+      "mean_pos_mm": 33.06,
+      "median_pos_mm": 23.03,
+      "mean_pitch_yaw_deg": 3.37,
+      "mean_roll_deg": 13.87,
+      "median_roll_deg": 15.48,
+      "mean_rot_deg": 16.72,
+      "median_rot_deg": 17.11
+    },
+    "box_source_counts": {}
+  },
+  "C2. Unseen OOD Stream: T-RO + CAD + Hydro EKF": {
+    "dual_solved_frames": 35,
+    "mono_solved_frames": 6,
+    "no_solution_frames": 7,
+    "solved_only": {
+      "count": 41,
+      "mean_pos_mm": 17.12,
+      "median_pos_mm": 9.69,
+      "mean_pitch_yaw_deg": 0.86,
+      "mean_roll_deg": 8.49,
+      "median_roll_deg": 6.6,
+      "mean_rot_deg": 8.71,
+      "median_rot_deg": 6.62
+    },
+    "all_frames_with_hold_or_ekf": {
+      "evaluated_finite_count": 41,
+      "mean_pos_mm": 17.12,
+      "median_pos_mm": 9.69,
+      "mean_pitch_yaw_deg": 0.86,
+      "mean_roll_deg": 8.49,
+      "median_roll_deg": 6.6,
+      "mean_rot_deg": 8.71,
+      "median_rot_deg": 6.62
+    },
+    "box_source_counts": {
+      "rejected_evidence_yolo_raw": 14,
+      "yolo_raw": 82
+    }
+  }
+}
