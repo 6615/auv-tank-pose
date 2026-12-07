@@ -1,0 +1,21 @@
+{
+  "python": "3.11.0",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "executable": "/data/xiasong-auv-pose/envs/pose/bin/python",
+  "opencv_distributions": [
+    "opencv-python"
+  ],
+  "packages": {
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "cv2": "4.9.0",
+    "torch": "2.5.1+cu121",
+    "torchvision": "0.20.1+cu121",
+    "ultralytics": "8.4.228",
+    "trimesh": "5.2.0",
+    "open3d": "0.18.0",
+    "pupil_apriltags": "1.0.4.post11"
+  },
+  "script": "evaluate_multi_traj_benchmark",
+  "n_sequences": 10
+}

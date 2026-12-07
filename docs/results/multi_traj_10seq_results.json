@@ -1,0 +1,2222 @@
+{
+  "n_sequences": 10,
+  "total_stereo_frames": 480,
+  "combined": {
+    "A1_v1_apriltag_legacy": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 408,
+      "solved_rate_pct": 85.0,
+      "dual_frames": 408,
+      "mono_frames": 0,
+      "unamb_flips_gt10deg": 92,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 18.25,
+        "ci95": [
+          10.17,
+          180.78
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 81.3,
+        "ci95": [
+          13.14,
+          169.58
+        ]
+      },
+      "rot_median_deg": {
+        "val": 0.59,
+        "ci95": [
+          0.44,
+          75.93
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 23.48,
+        "ci95": [
+          0.53,
+          53.96
+        ]
+      },
+      "roll_median_deg": {
+        "val": 0.26,
+        "ci95": [
+          0.17,
+          1.44
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 12.49,
+        "ci95": [
+          0.23,
+          28.8
+        ]
+      }
+    },
+    "A1_v2_apriltag_refine_all": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 408,
+      "solved_rate_pct": 85.0,
+      "dual_frames": 408,
+      "mono_frames": 0,
+      "unamb_flips_gt10deg": 0,
+      "ambiguous_frames": 120,
+      "pos_median_mm": {
+        "val": 15.91,
+        "ci95": [
+          10.12,
+          20.0
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 17.35,
+        "ci95": [
+          13.12,
+          21.97
+        ]
+      },
+      "rot_median_deg": {
+        "val": 0.51,
+        "ci95": [
+          0.41,
+          0.57
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 1.05,
+        "ci95": [
+          0.59,
+          1.7
+        ]
+      },
+      "roll_median_deg": {
+        "val": 0.2,
+        "ci95": [
+          0.16,
+          0.26
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 0.49,
+        "ci95": [
+          0.25,
+          0.83
+        ]
+      }
+    },
+    "A3_v1_yolo_snell": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 423,
+      "solved_rate_pct": 88.1,
+      "dual_frames": 423,
+      "mono_frames": 0,
+      "unamb_flips_gt10deg": 116,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 30.19,
+        "ci95": [
+          21.58,
+          46.38
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 57.41,
+        "ci95": [
+          38.98,
+          83.41
+        ]
+      },
+      "rot_median_deg": {
+        "val": 4.52,
+        "ci95": [
+          3.06,
+          9.53
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 8.56,
+        "ci95": [
+          4.86,
+          12.6
+        ]
+      },
+      "roll_median_deg": {
+        "val": 3.96,
+        "ci95": [
+          2.56,
+          9.03
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 1.61,
+        "ci95": [
+          1.09,
+          2.36
+        ]
+      }
+    },
+    "A5a_pure_vision_cold": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 409,
+      "solved_rate_pct": 85.2,
+      "dual_frames": 409,
+      "mono_frames": 0,
+      "unamb_flips_gt10deg": 3,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 10.1,
+        "ci95": [
+          7.6,
+          15.3
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 18.33,
+        "ci95": [
+          13.87,
+          22.6
+        ]
+      },
+      "rot_median_deg": {
+        "val": 1.67,
+        "ci95": [
+          1.06,
+          2.13
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 2.47,
+        "ci95": [
+          1.75,
+          3.31
+        ]
+      },
+      "roll_median_deg": {
+        "val": 1.46,
+        "ci95": [
+          0.98,
+          1.96
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 0.34,
+        "ci95": [
+          0.25,
+          0.43
+        ]
+      }
+    },
+    "A5b_pure_vision_hist": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 459,
+      "solved_rate_pct": 95.6,
+      "dual_frames": 410,
+      "mono_frames": 49,
+      "unamb_flips_gt10deg": 10,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 12.26,
+        "ci95": [
+          8.7,
+          19.86
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 31.39,
+        "ci95": [
+          19.81,
+          45.2
+        ]
+      },
+      "rot_median_deg": {
+        "val": 1.8,
+        "ci95": [
+          1.2,
+          2.3
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 3.07,
+        "ci95": [
+          2.1,
+          4.21
+        ]
+      },
+      "roll_median_deg": {
+        "val": 1.51,
+        "ci95": [
+          1.01,
+          2.04
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 0.61,
+        "ci95": [
+          0.32,
+          1.01
+        ]
+      }
+    },
+    "A6_v1_hydro_ekf": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 447,
+      "solved_rate_pct": 93.1,
+      "dual_frames": 410,
+      "mono_frames": 37,
+      "unamb_flips_gt10deg": 11,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 9.97,
+        "ci95": [
+          7.87,
+          16.66
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 19.08,
+        "ci95": [
+          14.45,
+          23.36
+        ]
+      },
+      "rot_median_deg": {
+        "val": 1.89,
+        "ci95": [
+          1.08,
+          3.23
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 3.03,
+        "ci95": [
+          1.77,
+          4.44
+        ]
+      },
+      "roll_median_deg": {
+        "val": 1.65,
+        "ci95": [
+          0.89,
+          3.0
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 0.39,
+        "ci95": [
+          0.29,
+          0.5
+        ]
+      }
+    },
+    "A6_v2_cv_vision_first": {
+      "n_sequences": 10,
+      "total_frames": 480,
+      "solved_frames": 462,
+      "solved_rate_pct": 96.2,
+      "dual_frames": 410,
+      "mono_frames": 52,
+      "unamb_flips_gt10deg": 26,
+      "ambiguous_frames": 0,
+      "pos_median_mm": {
+        "val": 11.42,
+        "ci95": [
+          8.36,
+          17.22
+        ]
+      },
+      "pos_mean_mm": {
+        "val": 25.43,
+        "ci95": [
+          20.09,
+          30.57
+        ]
+      },
+      "rot_median_deg": {
+        "val": 1.83,
+        "ci95": [
+          1.19,
+          2.49
+        ]
+      },
+      "rot_mean_deg": {
+        "val": 3.91,
+        "ci95": [
+          2.03,
+          6.33
+        ]
+      },
+      "roll_median_deg": {
+        "val": 1.59,
+        "ci95": [
+          1.02,
+          2.16
+        ]
+      },
+      "pitch_yaw_mean_deg": {
+        "val": 0.72,
+        "ci95": [
+          0.33,
+          1.31
+        ]
+      }
+    }
+  },
+  "by_family": {
+    "hydro": {
+      "A1_v1_apriltag_legacy": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 130,
+        "solved_rate_pct": 90.3,
+        "dual_frames": 130,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 47,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 29.16,
+          "ci95": [
+            19.42,
+            316.93
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 138.57,
+          "ci95": [
+            20.75,
+            344.31
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.64,
+          "ci95": [
+            0.57,
+            109.4
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 38.56,
+          "ci95": [
+            0.53,
+            105.69
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.46,
+          "ci95": [
+            0.17,
+            12.18
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 20.66,
+          "ci95": [
+            0.22,
+            56.7
+          ]
+        }
+      },
+      "A1_v2_apriltag_refine_all": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 130,
+        "solved_rate_pct": 90.3,
+        "dual_frames": 130,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 49,
+        "pos_median_mm": {
+          "val": 22.48,
+          "ci95": [
+            19.42,
+            25.91
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 21.9,
+          "ci95": [
+            20.75,
+            23.01
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.56,
+          "ci95": [
+            0.54,
+            0.58
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 0.56,
+          "ci95": [
+            0.53,
+            0.59
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.19,
+          "ci95": [
+            0.17,
+            0.35
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.26,
+          "ci95": [
+            0.22,
+            0.29
+          ]
+        }
+      },
+      "A3_v1_yolo_snell": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 110,
+        "solved_rate_pct": 76.4,
+        "dual_frames": 110,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 8,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 61.26,
+          "ci95": [
+            40.48,
+            150.56
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 92.85,
+          "ci95": [
+            50.11,
+            140.54
+          ]
+        },
+        "rot_median_deg": {
+          "val": 3.41,
+          "ci95": [
+            2.71,
+            7.83
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 5.43,
+          "ci95": [
+            2.62,
+            11.64
+          ]
+        },
+        "roll_median_deg": {
+          "val": 2.71,
+          "ci95": [
+            1.8,
+            7.64
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 1.2,
+          "ci95": [
+            0.84,
+            1.57
+          ]
+        }
+      },
+      "A5a_pure_vision_cold": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 125,
+        "solved_rate_pct": 86.8,
+        "dual_frames": 125,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 10.35,
+          "ci95": [
+            7.16,
+            22.79
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 15.79,
+          "ci95": [
+            8.98,
+            24.82
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.59,
+          "ci95": [
+            0.85,
+            2.3
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.92,
+          "ci95": [
+            1.09,
+            2.78
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.51,
+          "ci95": [
+            0.63,
+            2.1
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.21,
+          "ci95": [
+            0.16,
+            0.35
+          ]
+        }
+      },
+      "A5b_pure_vision_hist": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 142,
+        "solved_rate_pct": 98.6,
+        "dual_frames": 125,
+        "mono_frames": 17,
+        "unamb_flips_gt10deg": 2,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 12.37,
+          "ci95": [
+            8.02,
+            22.79
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 31.48,
+          "ci95": [
+            8.98,
+            59.7
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.82,
+          "ci95": [
+            0.85,
+            2.77
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 2.38,
+          "ci95": [
+            1.09,
+            3.84
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.72,
+          "ci95": [
+            0.63,
+            2.63
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.28,
+          "ci95": [
+            0.16,
+            0.51
+          ]
+        }
+      },
+      "A6_v1_hydro_ekf": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 133,
+        "solved_rate_pct": 92.4,
+        "dual_frames": 125,
+        "mono_frames": 8,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 9.85,
+          "ci95": [
+            7.78,
+            21.45
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 15.62,
+          "ci95": [
+            8.56,
+            24.81
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.43,
+          "ci95": [
+            0.64,
+            3.75
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.96,
+          "ci95": [
+            0.84,
+            3.87
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.37,
+          "ci95": [
+            0.52,
+            3.34
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.23,
+          "ci95": [
+            0.15,
+            0.41
+          ]
+        }
+      },
+      "A6_v2_cv_vision_first": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 135,
+        "solved_rate_pct": 93.8,
+        "dual_frames": 125,
+        "mono_frames": 10,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 11.58,
+          "ci95": [
+            8.04,
+            22.58
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 22.92,
+          "ci95": [
+            9.28,
+            33.97
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.61,
+          "ci95": [
+            0.87,
+            2.36
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 2.03,
+          "ci95": [
+            1.11,
+            2.77
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.55,
+          "ci95": [
+            0.66,
+            2.1
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.27,
+          "ci95": [
+            0.17,
+            0.51
+          ]
+        }
+      }
+    },
+    "kinematic": {
+      "A1_v1_apriltag_legacy": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 148,
+        "solved_rate_pct": 77.1,
+        "dual_frames": 148,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 7.52,
+          "ci95": [
+            2.07,
+            12.82
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 10.6,
+          "ci95": [
+            5.08,
+            16.98
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.44,
+          "ci95": [
+            0.22,
+            0.53
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 0.58,
+          "ci95": [
+            0.55,
+            0.61
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.14,
+          "ci95": [
+            0.12,
+            0.18
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.25,
+          "ci95": [
+            0.19,
+            0.29
+          ]
+        }
+      },
+      "A1_v2_apriltag_refine_all": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 148,
+        "solved_rate_pct": 77.1,
+        "dual_frames": 148,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 40,
+        "pos_median_mm": {
+          "val": 7.83,
+          "ci95": [
+            2.07,
+            12.82
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 13.13,
+          "ci95": [
+            7.48,
+            18.68
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.44,
+          "ci95": [
+            0.22,
+            0.53
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.19,
+          "ci95": [
+            0.61,
+            2.13
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.14,
+          "ci95": [
+            0.12,
+            0.18
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.57,
+          "ci95": [
+            0.29,
+            1.0
+          ]
+        }
+      },
+      "A3_v1_yolo_snell": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 188,
+        "solved_rate_pct": 97.9,
+        "dual_frames": 188,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 107,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 26.03,
+          "ci95": [
+            23.47,
+            29.94
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 44.36,
+          "ci95": [
+            34.62,
+            53.5
+          ]
+        },
+        "rot_median_deg": {
+          "val": 10.91,
+          "ci95": [
+            6.84,
+            16.35
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 13.88,
+          "ci95": [
+            9.45,
+            18.07
+          ]
+        },
+        "roll_median_deg": {
+          "val": 10.31,
+          "ci95": [
+            6.34,
+            15.81
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 2.25,
+          "ci95": [
+            1.25,
+            3.56
+          ]
+        }
+      },
+      "A5a_pure_vision_cold": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 161,
+        "solved_rate_pct": 83.9,
+        "dual_frames": 161,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 3,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 8.32,
+          "ci95": [
+            6.61,
+            11.19
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 16.43,
+          "ci95": [
+            12.26,
+            21.23
+          ]
+        },
+        "rot_median_deg": {
+          "val": 2.0,
+          "ci95": [
+            1.52,
+            3.54
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 3.58,
+          "ci95": [
+            2.54,
+            4.8
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.94,
+          "ci95": [
+            1.29,
+            2.99
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.43,
+          "ci95": [
+            0.31,
+            0.55
+          ]
+        }
+      },
+      "A5b_pure_vision_hist": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 174,
+        "solved_rate_pct": 90.6,
+        "dual_frames": 162,
+        "mono_frames": 12,
+        "unamb_flips_gt10deg": 5,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 8.71,
+          "ci95": [
+            6.81,
+            12.36
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 23.14,
+          "ci95": [
+            14.01,
+            31.04
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.98,
+          "ci95": [
+            1.51,
+            3.37
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 4.49,
+          "ci95": [
+            2.71,
+            6.09
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.88,
+          "ci95": [
+            1.4,
+            2.73
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.94,
+          "ci95": [
+            0.37,
+            1.83
+          ]
+        }
+      },
+      "A6_v1_hydro_ekf": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 171,
+        "solved_rate_pct": 89.1,
+        "dual_frames": 162,
+        "mono_frames": 9,
+        "unamb_flips_gt10deg": 11,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 8.46,
+          "ci95": [
+            6.74,
+            13.0
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 18.2,
+          "ci95": [
+            12.87,
+            22.71
+          ]
+        },
+        "rot_median_deg": {
+          "val": 3.84,
+          "ci95": [
+            1.55,
+            5.52
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 5.13,
+          "ci95": [
+            2.73,
+            7.38
+          ]
+        },
+        "roll_median_deg": {
+          "val": 3.79,
+          "ci95": [
+            1.54,
+            5.31
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.51,
+          "ci95": [
+            0.36,
+            0.63
+          ]
+        }
+      },
+      "A6_v2_cv_vision_first": {
+        "n_sequences": 4,
+        "total_frames": 192,
+        "solved_frames": 183,
+        "solved_rate_pct": 95.3,
+        "dual_frames": 162,
+        "mono_frames": 21,
+        "unamb_flips_gt10deg": 26,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 9.01,
+          "ci95": [
+            7.55,
+            12.81
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 27.37,
+          "ci95": [
+            19.05,
+            36.22
+          ]
+        },
+        "rot_median_deg": {
+          "val": 2.6,
+          "ci95": [
+            1.76,
+            5.04
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 6.84,
+          "ci95": [
+            3.07,
+            10.57
+          ]
+        },
+        "roll_median_deg": {
+          "val": 2.26,
+          "ci95": [
+            1.63,
+            3.95
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 1.3,
+          "ci95": [
+            0.47,
+            2.47
+          ]
+        }
+      }
+    },
+    "towed": {
+      "A1_v1_apriltag_legacy": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 130,
+        "solved_rate_pct": 90.3,
+        "dual_frames": 130,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 45,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 20.09,
+          "ci95": [
+            6.27,
+            229.59
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 104.51,
+          "ci95": [
+            8.48,
+            275.38
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.6,
+          "ci95": [
+            0.32,
+            98.62
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 34.47,
+          "ci95": [
+            0.4,
+            98.68
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.46,
+          "ci95": [
+            0.17,
+            5.85
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 18.24,
+          "ci95": [
+            0.14,
+            52.32
+          ]
+        }
+      },
+      "A1_v2_apriltag_refine_all": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 130,
+        "solved_rate_pct": 90.3,
+        "dual_frames": 130,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 31,
+        "pos_median_mm": {
+          "val": 15.55,
+          "ci95": [
+            6.27,
+            20.09
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 17.59,
+          "ci95": [
+            8.48,
+            31.71
+          ]
+        },
+        "rot_median_deg": {
+          "val": 0.52,
+          "ci95": [
+            0.32,
+            0.63
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.36,
+          "ci95": [
+            0.4,
+            3.33
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.26,
+          "ci95": [
+            0.17,
+            0.42
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.62,
+          "ci95": [
+            0.14,
+            1.7
+          ]
+        }
+      },
+      "A3_v1_yolo_snell": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 125,
+        "solved_rate_pct": 86.8,
+        "dual_frames": 125,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 1,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 20.46,
+          "ci95": [
+            15.38,
+            71.6
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 45.86,
+          "ci95": [
+            19.79,
+            99.32
+          ]
+        },
+        "rot_median_deg": {
+          "val": 2.85,
+          "ci95": [
+            2.42,
+            3.92
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 3.31,
+          "ci95": [
+            2.92,
+            4.45
+          ]
+        },
+        "roll_median_deg": {
+          "val": 2.22,
+          "ci95": [
+            1.83,
+            3.18
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 1.01,
+          "ci95": [
+            0.98,
+            1.12
+          ]
+        }
+      },
+      "A5a_pure_vision_cold": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 123,
+        "solved_rate_pct": 85.4,
+        "dual_frames": 123,
+        "mono_frames": 0,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 14.76,
+          "ci95": [
+            7.01,
+            22.73
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 23.39,
+          "ci95": [
+            15.27,
+            28.34
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.33,
+          "ci95": [
+            0.76,
+            2.18
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.57,
+          "ci95": [
+            0.83,
+            2.14
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.01,
+          "ci95": [
+            0.61,
+            1.72
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.36,
+          "ci95": [
+            0.24,
+            0.5
+          ]
+        }
+      },
+      "A5b_pure_vision_hist": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 143,
+        "solved_rate_pct": 99.3,
+        "dual_frames": 123,
+        "mono_frames": 20,
+        "unamb_flips_gt10deg": 3,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 19.74,
+          "ci95": [
+            7.57,
+            45.04
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 41.35,
+          "ci95": [
+            18.38,
+            78.25
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.62,
+          "ci95": [
+            0.82,
+            2.18
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 2.03,
+          "ci95": [
+            0.9,
+            3.09
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.02,
+          "ci95": [
+            0.63,
+            1.72
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.54,
+          "ci95": [
+            0.27,
+            0.85
+          ]
+        }
+      },
+      "A6_v1_hydro_ekf": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 143,
+        "solved_rate_pct": 99.3,
+        "dual_frames": 123,
+        "mono_frames": 20,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 15.79,
+          "ci95": [
+            6.59,
+            24.17
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 23.35,
+          "ci95": [
+            14.32,
+            28.47
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.32,
+          "ci95": [
+            0.56,
+            2.36
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.51,
+          "ci95": [
+            0.68,
+            2.37
+          ]
+        },
+        "roll_median_deg": {
+          "val": 0.91,
+          "ci95": [
+            0.46,
+            2.05
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.41,
+          "ci95": [
+            0.24,
+            0.5
+          ]
+        }
+      },
+      "A6_v2_cv_vision_first": {
+        "n_sequences": 3,
+        "total_frames": 144,
+        "solved_frames": 144,
+        "solved_rate_pct": 100.0,
+        "dual_frames": 123,
+        "mono_frames": 21,
+        "unamb_flips_gt10deg": 0,
+        "ambiguous_frames": 0,
+        "pos_median_mm": {
+          "val": 15.05,
+          "ci95": [
+            6.88,
+            22.4
+          ]
+        },
+        "pos_mean_mm": {
+          "val": 25.33,
+          "ci95": [
+            18.92,
+            31.42
+          ]
+        },
+        "rot_median_deg": {
+          "val": 1.52,
+          "ci95": [
+            0.68,
+            2.13
+          ]
+        },
+        "rot_mean_deg": {
+          "val": 1.95,
+          "ci95": [
+            0.81,
+            2.93
+          ]
+        },
+        "roll_median_deg": {
+          "val": 1.1,
+          "ci95": [
+            0.43,
+            1.65
+          ]
+        },
+        "pitch_yaw_mean_deg": {
+          "val": 0.4,
+          "ci95": [
+            0.26,
+            0.5
+          ]
+        }
+      }
+    }
+  },
+  "per_sequence": {
+    "hydro_s30": {
+      "family": "hydro",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 25.91,
+          "mean_pos_mm": 23.01,
+          "med_roll_deg": 0.17,
+          "med_rot_deg": 0.57
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 25.91,
+          "mean_pos_mm": 23.01,
+          "med_roll_deg": 0.17,
+          "med_rot_deg": 0.57
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 29,
+          "dual": 29,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 49.59,
+          "mean_pos_mm": 50.11,
+          "med_roll_deg": 2.63,
+          "med_rot_deg": 3.44
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 46,
+          "dual": 46,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 8.02,
+          "mean_pos_mm": 8.98,
+          "med_roll_deg": 1.87,
+          "med_rot_deg": 1.9
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 46,
+          "dual": 46,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 8.02,
+          "mean_pos_mm": 8.98,
+          "med_roll_deg": 1.87,
+          "med_rot_deg": 1.9
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 46,
+          "dual": 46,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 8.09,
+          "mean_pos_mm": 8.56,
+          "med_roll_deg": 1.37,
+          "med_rot_deg": 1.44
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 46,
+          "mono": 2,
+          "flips": 0,
+          "med_pos_mm": 8.44,
+          "mean_pos_mm": 9.28,
+          "med_roll_deg": 1.93,
+          "med_rot_deg": 1.94
+        }
+      }
+    },
+    "hydro_s31": {
+      "family": "hydro",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 47,
+          "dual": 47,
+          "mono": 0,
+          "flips": 47,
+          "med_pos_mm": 316.93,
+          "mean_pos_mm": 344.31,
+          "med_roll_deg": 12.18,
+          "med_rot_deg": 109.4
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 47,
+          "dual": 47,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 22.82,
+          "mean_pos_mm": 21.61,
+          "med_roll_deg": 0.18,
+          "med_rot_deg": 0.54
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 33,
+          "dual": 33,
+          "mono": 0,
+          "flips": 8,
+          "med_pos_mm": 40.48,
+          "mean_pos_mm": 61.05,
+          "med_roll_deg": 7.64,
+          "med_rot_deg": 7.83
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 31,
+          "dual": 31,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 7.16,
+          "mean_pos_mm": 11.93,
+          "med_roll_deg": 2.1,
+          "med_rot_deg": 2.3
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 48,
+          "dual": 31,
+          "mono": 17,
+          "flips": 2,
+          "med_pos_mm": 14.24,
+          "mean_pos_mm": 59.7,
+          "med_roll_deg": 2.63,
+          "med_rot_deg": 2.77
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 39,
+          "dual": 31,
+          "mono": 8,
+          "flips": 0,
+          "med_pos_mm": 7.78,
+          "mean_pos_mm": 12.64,
+          "med_roll_deg": 3.34,
+          "med_rot_deg": 3.75
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 39,
+          "dual": 31,
+          "mono": 8,
+          "flips": 0,
+          "med_pos_mm": 8.04,
+          "mean_pos_mm": 33.97,
+          "med_roll_deg": 2.1,
+          "med_rot_deg": 2.36
+        }
+      }
+    },
+    "hydro_s32": {
+      "family": "hydro",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 35,
+          "dual": 35,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.42,
+          "mean_pos_mm": 20.75,
+          "med_roll_deg": 0.35,
+          "med_rot_deg": 0.58
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 35,
+          "dual": 35,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.42,
+          "mean_pos_mm": 20.75,
+          "med_roll_deg": 0.35,
+          "med_rot_deg": 0.58
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 150.56,
+          "mean_pos_mm": 140.54,
+          "med_roll_deg": 1.8,
+          "med_rot_deg": 2.71
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 22.79,
+          "mean_pos_mm": 24.82,
+          "med_roll_deg": 0.63,
+          "med_rot_deg": 0.85
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 22.79,
+          "mean_pos_mm": 24.82,
+          "med_roll_deg": 0.63,
+          "med_rot_deg": 0.85
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 21.45,
+          "mean_pos_mm": 24.81,
+          "med_roll_deg": 0.52,
+          "med_rot_deg": 0.64
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 22.58,
+          "mean_pos_mm": 27.59,
+          "med_roll_deg": 0.66,
+          "med_rot_deg": 0.87
+        }
+      }
+    },
+    "kinematic_s30": {
+      "family": "kinematic",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 32,
+          "dual": 32,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 3.56,
+          "mean_pos_mm": 7.21,
+          "med_roll_deg": 0.14,
+          "med_rot_deg": 0.2
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 32,
+          "dual": 32,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 3.61,
+          "mean_pos_mm": 16.4,
+          "med_roll_deg": 0.14,
+          "med_rot_deg": 0.2
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 30,
+          "med_pos_mm": 26.81,
+          "mean_pos_mm": 57.38,
+          "med_roll_deg": 10.54,
+          "med_rot_deg": 10.77
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 39,
+          "dual": 39,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 7.11,
+          "mean_pos_mm": 13.77,
+          "med_roll_deg": 2.23,
+          "med_rot_deg": 2.3
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 47,
+          "dual": 39,
+          "mono": 8,
+          "flips": 2,
+          "med_pos_mm": 8.72,
+          "mean_pos_mm": 33.74,
+          "med_roll_deg": 2.14,
+          "med_rot_deg": 2.3
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 46,
+          "dual": 39,
+          "mono": 7,
+          "flips": 5,
+          "med_pos_mm": 9.09,
+          "mean_pos_mm": 22.36,
+          "med_roll_deg": 4.87,
+          "med_rot_deg": 4.91
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 39,
+          "mono": 9,
+          "flips": 4,
+          "med_pos_mm": 9.56,
+          "mean_pos_mm": 34.42,
+          "med_roll_deg": 2.18,
+          "med_rot_deg": 2.57
+        }
+      }
+    },
+    "kinematic_s31": {
+      "family": "kinematic",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 47,
+          "dual": 47,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 15.41,
+          "mean_pos_mm": 19.19,
+          "med_roll_deg": 0.21,
+          "med_rot_deg": 0.55
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 47,
+          "dual": 47,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 15.41,
+          "mean_pos_mm": 19.19,
+          "med_roll_deg": 0.21,
+          "med_rot_deg": 0.55
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 47,
+          "dual": 47,
+          "mono": 0,
+          "flips": 36,
+          "med_pos_mm": 23.51,
+          "mean_pos_mm": 29.86,
+          "med_roll_deg": 19.03,
+          "med_rot_deg": 19.03
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 35,
+          "dual": 35,
+          "mono": 0,
+          "flips": 3,
+          "med_pos_mm": 12.92,
+          "mean_pos_mm": 24.0,
+          "med_roll_deg": 0.98,
+          "med_rot_deg": 1.36
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 37,
+          "dual": 35,
+          "mono": 2,
+          "flips": 3,
+          "med_pos_mm": 13.01,
+          "mean_pos_mm": 25.17,
+          "med_roll_deg": 1.04,
+          "med_rot_deg": 1.43
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 37,
+          "dual": 35,
+          "mono": 2,
+          "flips": 5,
+          "med_pos_mm": 14.02,
+          "mean_pos_mm": 22.86,
+          "med_roll_deg": 5.32,
+          "med_rot_deg": 5.56
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 44,
+          "dual": 35,
+          "mono": 9,
+          "flips": 10,
+          "med_pos_mm": 20.0,
+          "mean_pos_mm": 36.87,
+          "med_roll_deg": 1.74,
+          "med_rot_deg": 1.88
+        }
+      }
+    },
+    "kinematic_s32": {
+      "family": "kinematic",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 31,
+          "dual": 31,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 1.63,
+          "mean_pos_mm": 3.69,
+          "med_roll_deg": 0.11,
+          "med_rot_deg": 0.27
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 31,
+          "dual": 31,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 1.63,
+          "mean_pos_mm": 6.26,
+          "med_roll_deg": 0.11,
+          "med_rot_deg": 0.27
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 36,
+          "med_pos_mm": 30.65,
+          "mean_pos_mm": 48.61,
+          "med_roll_deg": 14.29,
+          "med_rot_deg": 14.75
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 6.47,
+          "mean_pos_mm": 10.95,
+          "med_roll_deg": 3.8,
+          "med_rot_deg": 4.15
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 6.47,
+          "mean_pos_mm": 10.95,
+          "med_roll_deg": 3.8,
+          "med_rot_deg": 4.15
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 1,
+          "med_pos_mm": 6.14,
+          "mean_pos_mm": 10.13,
+          "med_roll_deg": 5.14,
+          "med_rot_deg": 5.47
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 45,
+          "mono": 3,
+          "flips": 11,
+          "med_pos_mm": 7.56,
+          "mean_pos_mm": 15.83,
+          "med_roll_deg": 4.77,
+          "med_rot_deg": 5.79
+        }
+      }
+    },
+    "kinematic_s33": {
+      "family": "kinematic",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 38,
+          "dual": 38,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 8.02,
+          "mean_pos_mm": 8.47,
+          "med_roll_deg": 0.14,
+          "med_rot_deg": 0.53
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 38,
+          "dual": 38,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 8.02,
+          "mean_pos_mm": 8.47,
+          "med_roll_deg": 0.14,
+          "med_rot_deg": 0.53
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 5,
+          "med_pos_mm": 23.44,
+          "mean_pos_mm": 41.09,
+          "med_roll_deg": 4.03,
+          "med_rot_deg": 4.55
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 42,
+          "dual": 42,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 6.84,
+          "mean_pos_mm": 18.47,
+          "med_roll_deg": 1.54,
+          "med_rot_deg": 1.58
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 45,
+          "dual": 43,
+          "mono": 2,
+          "flips": 0,
+          "med_pos_mm": 8.61,
+          "mean_pos_mm": 22.57,
+          "med_roll_deg": 1.44,
+          "med_rot_deg": 1.52
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 43,
+          "dual": 43,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 7.5,
+          "mean_pos_mm": 18.18,
+          "med_roll_deg": 1.18,
+          "med_rot_deg": 1.25
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 43,
+          "dual": 43,
+          "mono": 0,
+          "flips": 1,
+          "med_pos_mm": 7.07,
+          "mean_pos_mm": 22.65,
+          "med_roll_deg": 1.63,
+          "med_rot_deg": 1.64
+        }
+      }
+    },
+    "towed_s30": {
+      "family": "towed",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 45,
+          "med_pos_mm": 229.59,
+          "mean_pos_mm": 275.38,
+          "med_roll_deg": 5.85,
+          "med_rot_deg": 98.62
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 45,
+          "dual": 45,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 14.92,
+          "mean_pos_mm": 15.71,
+          "med_roll_deg": 0.42,
+          "med_rot_deg": 0.63
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.06,
+          "mean_pos_mm": 39.62,
+          "med_roll_deg": 1.83,
+          "med_rot_deg": 2.69
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 46,
+          "dual": 46,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 7.01,
+          "mean_pos_mm": 15.27,
+          "med_roll_deg": 0.61,
+          "med_rot_deg": 0.76
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 48,
+          "dual": 46,
+          "mono": 2,
+          "flips": 0,
+          "med_pos_mm": 7.57,
+          "mean_pos_mm": 18.38,
+          "med_roll_deg": 0.63,
+          "med_rot_deg": 0.82
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 48,
+          "dual": 46,
+          "mono": 2,
+          "flips": 0,
+          "med_pos_mm": 6.59,
+          "mean_pos_mm": 14.32,
+          "med_roll_deg": 0.46,
+          "med_rot_deg": 0.56
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 46,
+          "mono": 2,
+          "flips": 0,
+          "med_pos_mm": 6.88,
+          "mean_pos_mm": 18.92,
+          "med_roll_deg": 0.43,
+          "med_rot_deg": 0.68
+        }
+      }
+    },
+    "towed_s31": {
+      "family": "towed",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 6.27,
+          "mean_pos_mm": 8.48,
+          "med_roll_deg": 0.17,
+          "med_rot_deg": 0.32
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 6.27,
+          "mean_pos_mm": 8.48,
+          "med_roll_deg": 0.17,
+          "med_rot_deg": 0.32
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 15.38,
+          "mean_pos_mm": 19.79,
+          "med_roll_deg": 1.92,
+          "med_rot_deg": 2.42
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.75,
+          "mean_pos_mm": 28.19,
+          "med_roll_deg": 1.72,
+          "med_rot_deg": 2.18
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.75,
+          "mean_pos_mm": 28.19,
+          "med_roll_deg": 1.72,
+          "med_rot_deg": 2.18
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 20.21,
+          "mean_pos_mm": 28.47,
+          "med_roll_deg": 2.05,
+          "med_rot_deg": 2.36
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 48,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 19.75,
+          "mean_pos_mm": 31.42,
+          "med_roll_deg": 1.65,
+          "med_rot_deg": 2.13
+        }
+      }
+    },
+    "towed_s32": {
+      "family": "towed",
+      "methods": {
+        "A1_v1_apriltag_legacy": {
+          "solved": 37,
+          "dual": 37,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 20.09,
+          "mean_pos_mm": 21.3,
+          "med_roll_deg": 0.24,
+          "med_rot_deg": 0.52
+        },
+        "A1_v2_apriltag_refine_all": {
+          "solved": 37,
+          "dual": 37,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 20.09,
+          "mean_pos_mm": 31.71,
+          "med_roll_deg": 0.24,
+          "med_rot_deg": 0.52
+        },
+        "A3_v1_yolo_snell": {
+          "solved": 29,
+          "dual": 29,
+          "mono": 0,
+          "flips": 1,
+          "med_pos_mm": 71.6,
+          "mean_pos_mm": 99.32,
+          "med_roll_deg": 3.18,
+          "med_rot_deg": 3.92
+        },
+        "A5a_pure_vision_cold": {
+          "solved": 29,
+          "dual": 29,
+          "mono": 0,
+          "flips": 0,
+          "med_pos_mm": 22.73,
+          "mean_pos_mm": 28.34,
+          "med_roll_deg": 1.03,
+          "med_rot_deg": 1.23
+        },
+        "A5b_pure_vision_hist": {
+          "solved": 47,
+          "dual": 29,
+          "mono": 18,
+          "flips": 3,
+          "med_pos_mm": 45.04,
+          "mean_pos_mm": 78.25,
+          "med_roll_deg": 1.24,
+          "med_rot_deg": 1.98
+        },
+        "A6_v1_hydro_ekf": {
+          "solved": 47,
+          "dual": 29,
+          "mono": 18,
+          "flips": 0,
+          "med_pos_mm": 24.17,
+          "mean_pos_mm": 27.34,
+          "med_roll_deg": 0.75,
+          "med_rot_deg": 1.23
+        },
+        "A6_v2_cv_vision_first": {
+          "solved": 48,
+          "dual": 29,
+          "mono": 19,
+          "flips": 0,
+          "med_pos_mm": 22.4,
+          "mean_pos_mm": 25.65,
+          "med_roll_deg": 1.61,
+          "med_rot_deg": 1.98
+        }
+      }
+    }
+  }
+}

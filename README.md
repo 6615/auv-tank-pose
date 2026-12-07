@@ -94,15 +94,35 @@
 | **B3 (v1 → v2). 同族降质 + EKF** | 40/3/5 → 41/2/5 | 28.75 → 48.27 mm | 9.34 → 11.89 mm | 1.05° → 1.56° | 7.00° → 8.00° | 5.07° → **2.39°** | 5.21° → **3.57°** | v2 横滚中位数优于纯视觉自历史 `B2b` |
 | **C2 (v1 → v2). 未见 OOD + EKF** | 35 / 6 / 7 | 17.12 → 22.36 mm | 9.69 → 13.03 mm | 0.86° → 0.93° | 8.49° → 7.60° | 6.60° → **3.98°** | 6.62° → **4.15°** | 未见泥沙+暗角+运动模糊+JPEG Q28 流 |
 
-### 5.2 核心可视化图集
+### 5.2 多轨迹 10 序列泛化评测（480 帧未见轨迹，三类工况 + 95% Trajectory Bootstrap CI）
 
-| T-RO 无标记升级曲线（v2：含 AprilTag 抗翻转与匀速视觉优先融合） | 标定误差与时间同步龙卷风敏感性图（WP6.1，21 轨迹） |
-| :---: | :---: |
-| ![T-RO 无标记升级曲线 v2](docs/figures/tro_markerless_upgrade_curves_v2.png) | ![标定敏感性龙卷风图](docs/figures/sensitivity_tornado.png) |
+在完全留出的 10 条 Isaac Sim 6.0.1 RTX `1920 × 1080` 未见轨迹（`kinematic` ×4、`hydro` ×3、`towed` ×3，共 **480 帧双目图像 × 无标记/AprilTag 两套外观 = 960 对**，种子 `30..33`）上复核双相机 7 条管线的泛化性与统计显著性（完整 JSON：[`docs/results/multi_traj_10seq_results.json`](docs/results/multi_traj_10seq_results.json)，复现脚本：[`scripts/generate_multi_traj_isaac.py`](scripts/generate_multi_traj_isaac.py) + [`scripts/evaluate_multi_traj_benchmark.py`](scripts/evaluate_multi_traj_benchmark.py)）：
 
-| ROI-DSNT + Z-Buffer 前表面 CAD 轮廓展示 | FD-UAC-01 错层双机视场与 `≥2°` 视差覆盖图 |
+| 评测管线 | 已解率 (双/单目) | 中位位置 `[95% CI]` | 均值位置 | 中位横滚 `[95% CI]` | 中位 SO(3) | 无歧义翻转 (>10°) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **A1 (v1 legacy). AprilTag + Snell** | 85.0% (408/0) | 18.25 `[10.17, 180.78]` mm | 81.30 mm | 0.26° `[0.17, 1.44]` | 0.59° | 92 |
+| **A1 (v2 `refine_all`). AprilTag + Snell** | 85.0% (408/0) | 15.91 `[10.12, 20.00]` mm | **17.35 mm** | **0.20°** `[0.16, 0.26]` | **0.51°** | **0** |
+| **A3 (V1). YOLO + Snell** | 88.1% (423/0) | 30.19 `[21.58, 46.38]` mm | 57.41 mm | 3.96° `[2.56, 9.03]` | 4.52° | 116 |
+| **A5a (V2+). 纯视觉冷启动（ROI+CAD）** | 85.2% (409/0) | **10.10** `[7.60, 15.30]` mm | 18.33 mm | **1.46°** `[0.98, 1.96]` | **1.67°** | 3 |
+| **A5b (V2+). 纯视觉自历史（ROI+CAD）** | 95.6% (410/49) | 12.26 `[8.70, 19.86]` mm | 31.39 mm | 1.51° `[1.01, 2.04]` | 1.80° | 10 |
+| **A6 (v1). 水动力 EKF（legacy）** | 93.1% (410/37) | **9.97** `[7.87, 16.66]` mm | 19.08 mm | 1.65° `[0.89, 3.00]` | 1.89° | 11 |
+| **A6 (v2). 视觉优先 + 匀速 EKF** | **96.2%** (410/52) | 11.42 `[8.36, 17.22]` mm | 25.43 mm | 1.59° `[1.02, 2.16]` | 1.83° | 26 |
+
+> **分工况核心发现**：(1) **真实水动力轨迹 (`hydro`, 3 条)** 上，`A6 (v1) Hydro EKF` 表现最优（中位 **`9.85 mm` / `1.37°` 横滚、0 翻转**），验证了动力学模型与真实物理一致时水动力先验的增益；(2) **强迫大横滚机动 (`kinematic`, 4 条)** 上，`A6 (v2) VisFirst+CV` 将 `Hydro EKF` 的横滚中位误差从 `3.79°` 降至 **`2.26°`**、已解率从 `89.1%` 提至 **`95.3%`**；(3) **分段直航拖曳 (`towed`, 3 条)** 上，`A6 (v2)` 达到 **`100.0%`（144/144）求解率与 0 翻转**（`15.05 mm / 1.10°`）；(4) `A1 (v2)` 将 10 条序列的 AprilTag 无歧义翻转从 **`92 帧 → 0 帧`**，而全艇 `0.78 m` 尺度的无标记 `A5a` 在远距半池轨迹上仍能保持双目可见，跨 10 条轨迹的中位位置精度（`10.10 mm`）反超 `76 mm` 侧面 AprilTag（`15.91 mm`）。
+
+### 5.3 核心可视化图集
+
+| 10 条未见轨迹（480 帧）多工况评测汇总（+95% CI） | 标定误差与时间同步龙卷风敏感性图（WP6.1，21 轨迹） |
 | :---: | :---: |
-| ![ROI-CAD 展示](docs/figures/tro_roi_cad_showcase.png) | ![双机覆盖率](docs/figures/fduac01_tank_coverage.png) |
+| ![10 序列多工况汇总](docs/figures/multi_traj_10seq_summary.png) | ![标定敏感性龙卷风图](docs/figures/sensitivity_tornado.png) |
+
+| T-RO 无标记升级曲线（v2：含 AprilTag 抗翻转与匀速视觉优先融合） | ROI-DSNT + Z-Buffer 前表面 CAD 轮廓展示 |
+| :---: | :---: |
+| ![T-RO 无标记升级曲线 v2](docs/figures/tro_markerless_upgrade_curves_v2.png) | ![ROI-CAD 展示](docs/figures/tro_roi_cad_showcase.png) |
+
+| FD-UAC-01 错层双机视场与 `≥2°` 视差覆盖图 |
+| :---: |
+| ![双机覆盖率](docs/figures/fduac01_tank_coverage.png) |
 
 ---
 
