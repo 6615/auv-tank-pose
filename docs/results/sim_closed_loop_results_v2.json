@@ -52,17 +52,17 @@
     "non_occluded_41_frames_mean_pos_mm": 25.23
   },
   "5. Markerless YOLO + Hydro EKF (Full Dual-Cam)": {
-    "all_48_mean_pos_mm": 32.7,
+    "all_48_mean_pos_mm": 32.75,
     "all_48_median_pos_mm": 20.83,
-    "all_48_mean_pitch_yaw_deg": 2.67,
+    "all_48_mean_pitch_yaw_deg": 2.68,
     "all_48_mean_roll_deg": 14.32,
     "all_48_median_roll_deg": 16.65,
-    "all_48_mean_rot_deg": 16.29,
+    "all_48_mean_rot_deg": 16.32,
     "all_48_median_rot_deg": 18.31,
     "solved_or_accepted_frames": 38,
     "evaluated_finite_frames": 43,
-    "occlusion_window_frames_20_26_mean_pos_mm": 94.4,
-    "non_occluded_41_frames_mean_pos_mm": 20.7,
+    "occlusion_window_frames_20_26_mean_pos_mm": 94.82,
+    "non_occluded_41_frames_mean_pos_mm": 20.68,
     "ekf_telemetry": {
       "accepted": 36,
       "rejected": 6,
@@ -83,21 +83,21 @@
     "non_occluded_41_frames_mean_pos_mm": 25.23
   },
   "6b. Vision + Hydro EKF (w/ 7-Frame Cam1 Blanked 20..26)": {
-    "all_48_mean_pos_mm": 55.67,
-    "all_48_median_pos_mm": 22.24,
-    "all_48_mean_pitch_yaw_deg": 4.73,
-    "all_48_mean_roll_deg": 14.62,
-    "all_48_median_roll_deg": 17.23,
-    "all_48_mean_rot_deg": 19.9,
-    "all_48_median_rot_deg": 20.27,
-    "solved_or_accepted_frames": 39,
+    "all_48_mean_pos_mm": 43.29,
+    "all_48_median_pos_mm": 20.83,
+    "all_48_mean_pitch_yaw_deg": 4.08,
+    "all_48_mean_roll_deg": 14.4,
+    "all_48_median_roll_deg": 16.65,
+    "all_48_mean_rot_deg": 18.92,
+    "all_48_median_rot_deg": 20.12,
+    "solved_or_accepted_frames": 41,
     "evaluated_finite_frames": 43,
-    "occlusion_window_frames_20_26_mean_pos_mm": 149.29,
-    "non_occluded_41_frames_mean_pos_mm": 37.46,
+    "occlusion_window_frames_20_26_mean_pos_mm": 159.59,
+    "non_occluded_41_frames_mean_pos_mm": 20.68,
     "ekf_telemetry": {
-      "accepted": 37,
-      "rejected": 5,
-      "relocks": 1
+      "accepted": 40,
+      "rejected": 2,
+      "relocks": 0
     }
   }
 }
