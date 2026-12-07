@@ -117,9 +117,10 @@ def dsnt_js_heatmap_loss(
 
 
 def main() -> None:
+    proj = Path(__file__).resolve().parents[1]
     cv2.setNumThreads(0)
-    ds_root = Path("datasets/remus_yolo_pose")
-    out_ckpt = Path("weights/remus_tro_roi_dsnt_best.pt")
+    ds_root = proj / "datasets" / "remus_yolo_pose"
+    out_ckpt = proj / "weights" / "remus_tro_roi_dsnt_best.pt"
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
     t0 = time.time()

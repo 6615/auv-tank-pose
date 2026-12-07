@@ -13,14 +13,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import yaml
 from scipy.spatial.transform import Rotation
 
 from auv_tank_pose import (
     SubmergedCamera,
     estimate_pose_multiview_refractive,
-    look_at_extrinsics,
 )
+from auv_tank_pose._compat import collect_runtime_metadata
+from auv_tank_pose.config import cameras_from_config, load_config
 
 
 def compute_fduac01_fov(cam: SubmergedCamera, W: int = 1920, H: int = 1080) -> dict:
@@ -53,13 +53,23 @@ def main() -> None:
     proj = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=str, default=str(proj / "configs" / "tank_and_cameras.yaml"))
-    parser.add_argument("--out_dir", type=str, default=str(proj / "docs"))
+    parser.add_argument("--out_dir", type=str, default=str(proj / "outputs" / "analyze_fduac01_coverage"))
+    parser.add_argument("--publish", action="store_true", help="Publish figures to docs/figures/ and JSON to docs/results/")
+    parser.add_argument("--results_suffix", type=str, default="", help="Optional suffix appended before file extension (e.g. _v2)")
     parser.add_argument("--min_parallax_deg", type=float, default=2.0, help="Min ray intersection angle (deg) for well-conditioned stereo")
     args = parser.parse_args()
 
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    cfg = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
+    if args.publish:
+        fig_dir = proj / "docs" / "figures"
+        res_dir = proj / "docs" / "results"
+    else:
+        fig_dir = Path(args.out_dir)
+        res_dir = Path(args.out_dir)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    res_dir.mkdir(parents=True, exist_ok=True)
+    suf = args.results_suffix
+
+    cfg = load_config(args.config)
 
     Lx = float(cfg["tank"]["length_m"])
     Ly = float(cfg["tank"]["width_m"])
@@ -68,23 +78,7 @@ def main() -> None:
     W, H = [int(v) for v in cfg["cameras"]["resolution"]]
     med = cfg["media"]
 
-    cams = []
-    for k in ("cam_1", "cam_2"):
-        cc = cfg["cameras"][k]
-        K = np.array([[cc["fx"], 0.0, cc["cx"]], [0.0, cc["fy"], cc["cy"]], [0.0, 0.0, 1.0]], dtype=np.float64)
-        T_w_c = look_at_extrinsics(cc["position_world_m"], cc["look_at_world_m"])
-        cams.append(
-            SubmergedCamera(
-                K=K,
-                T_w_c=T_w_c,
-                port_type=cc["port_type"],
-                port_distance_m=cc["port_distance_m"],
-                port_glass_thickness_m=cc["port_glass_thickness_m"],
-                n_air=med["n_air"],
-                n_glass=med["n_glass"],
-                n_water=med["n_water"],
-            )
-        )
+    cams = cameras_from_config(cfg)
 
     fov_info = compute_fduac01_fov(cams[0], W, H)
     c1_p = cams[0].T_w_c[:3, 3]
@@ -239,7 +233,7 @@ def main() -> None:
     ax2.legend(loc="lower center", fontsize=7.8); ax2.grid(True, alpha=0.25)
 
     plt.tight_layout()
-    plt.savefig(out_dir / "fduac01_tank_coverage.png", dpi=150)
+    plt.savefig(fig_dir / f"fduac01_tank_coverage{suf}.png", dpi=150)
 
     report = {
         "camera_model": "FOUNDER FD-UAC-01 (Nominal Uncalibrated Prior)",
@@ -268,7 +262,10 @@ def main() -> None:
             "sigma_1p65px_naive_pinhole_pos_mm": round(float(np.mean(pos_err_pin)), 2),
         },
     }
-    (out_dir / "fduac01_analysis.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    res_json = res_dir / f"fduac01_analysis{suf}.json"
+    res_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    meta_json = res_dir / f"fduac01_analysis{suf}.meta.json"
+    meta_json.write_text(json.dumps(collect_runtime_metadata({"script": "analyze_fduac01_coverage"}), indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
 
 

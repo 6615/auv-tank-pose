@@ -33,6 +33,7 @@ from auv_tank_pose import (
     estimate_pose_multiview_refractive,
     extract_torpedo_roi,
 )
+from auv_tank_pose._compat import collect_runtime_metadata
 from auv_tank_pose.tro_markerless_pose import degrade_ood_camera_stream, full_uv_to_roi_norm
 
 
@@ -240,16 +241,27 @@ def _render_roi_cad_panel(
 def main() -> None:
     proj = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_root", type=str, default="datasets/sim_eval_traj")
-    parser.add_argument("--yolo_weights", type=str, default="weights/remus_yolo11n_pose_best.pt")
-    parser.add_argument("--roi_weights", type=str, default="weights/remus_tro_roi_dsnt_best.pt")
-    parser.add_argument("--cad_path", type=str, default="datasets/models/REMUS_metric_outer.obj")
-    parser.add_argument("--out_dir", type=str, default=str(proj / "docs"))
+    parser.add_argument("--data_root", type=str, default=str(proj / "datasets" / "sim_eval_traj"))
+    parser.add_argument("--yolo_weights", type=str, default=str(proj / "weights" / "remus_yolo11n_pose_best.pt"))
+    parser.add_argument("--roi_weights", type=str, default=str(proj / "weights" / "remus_tro_roi_dsnt_best.pt"))
+    parser.add_argument("--cad_path", type=str, default=str(proj / "datasets" / "models" / "REMUS_metric_outer.obj"))
+    parser.add_argument("--out_dir", type=str, default=str(proj / "outputs" / "evaluate_tro_markerless_upgrade"))
+    parser.add_argument("--publish", action="store_true", help="Publish figures to docs/figures/ and JSON to docs/results/")
+    parser.add_argument("--results_suffix", type=str, default="", help="Optional suffix appended before extension (e.g. _v2)")
+    parser.add_argument("--device", type=str, default="cuda:0", help="Inference device (cuda:0 or cpu)")
+    parser.add_argument("--cad_decimation", choices=["auto", "open3d", "stride"], default="auto")
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
-    docs_dir = Path(args.out_dir)
-    docs_dir.mkdir(parents=True, exist_ok=True)
+    if args.publish:
+        fig_dir = proj / "docs" / "figures"
+        res_dir = proj / "docs" / "results"
+    else:
+        fig_dir = Path(args.out_dir)
+        res_dir = Path(args.out_dir)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    res_dir.mkdir(parents=True, exist_ok=True)
+    suf = args.results_suffix
     ml_dir = data_root / "markerless"
     at_dir = data_root / "apriltag"
 
@@ -263,7 +275,14 @@ def main() -> None:
 
     yolo_model = YOLO(args.yolo_weights)
     tag_est = UnderwaterAprilTagEstimator(default_remus_apriltag_collar(tag_size_m=0.076))
-    tro_est = TROMarkerlessEstimator(args.yolo_weights, args.roi_weights, args.cad_path, pts_b)
+    tro_est = TROMarkerlessEstimator(
+        args.yolo_weights,
+        args.roi_weights,
+        args.cad_path,
+        pts_b,
+        device=args.device,
+        cad_decimation=args.cad_decimation,
+    )
 
     k_a1 = "A1. AprilTag + Snell (1080P Marker Reference)"
     k_a2 = "A2. Full-Image YOLO + Naive Pinhole (No Refraction)"
@@ -493,7 +512,7 @@ def main() -> None:
             p_clean = _render_roi_cad_panel(im1, cams[0], tro_est, r_a5s, T_a5s, "Clean Pure-Vis", T_gt)
             p_degr = _render_roi_cad_panel(im1_m, cams[0], tro_est, r_b2s, T_b2s, "Degraded Pure-Vis", T_gt)
             p_ood = _render_roi_cad_panel(im1_o, cams[0], tro_est, r_c2, ekf_c2.current_pose() if ekf_c2 else T_c2_sol, "Unseen OOD+EKF", T_gt)
-            cv2.imwrite(str(docs_dir / "tro_roi_cad_showcase.png"), np.hstack([p_clean, p_degr, p_ood]))
+            cv2.imwrite(str(fig_dir / f"tro_roi_cad_showcase{suf}.png"), np.hstack([p_clean, p_degr, p_ood]))
 
     gt_arr = np.array(gt_traj)
     fig = plt.figure(figsize=(15.2, 5.2))
@@ -532,11 +551,27 @@ def main() -> None:
     ax3.grid(True, alpha=0.3); ax3.legend(fontsize=7.8)
 
     plt.tight_layout()
-    plt.savefig(docs_dir / "tro_markerless_upgrade_curves.png", dpi=150)
+    plt.savefig(fig_dir / f"tro_markerless_upgrade_curves{suf}.png", dpi=150)
 
     summary = {k: _summarize(recs[k]) for k in names}
-    (docs_dir / "tro_markerless_upgrade_results.json").write_text(
+    res_json = res_dir / f"tro_markerless_upgrade_results{suf}.json"
+    res_json.write_text(
         json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    meta_json = res_dir / f"tro_markerless_upgrade_results{suf}.meta.json"
+    meta_json.write_text(
+        json.dumps(
+            collect_runtime_metadata(
+                {
+                    "script": "evaluate_tro_markerless_upgrade",
+                    "device": str(tro_est.device),
+                    "cad_decimation_requested": args.cad_decimation,
+                    "cad_decimation_used": tro_est.cad_refiner.decimation_used,
+                }
+            ),
+            indent=2,
+        ),
+        encoding="utf-8",
     )
 
     print("\n=========================================================================================================================================")

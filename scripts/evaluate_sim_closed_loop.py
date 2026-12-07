@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Optional
 import cv2
 import matplotlib
 matplotlib.use("Agg")
@@ -33,6 +34,7 @@ from auv_tank_pose import (
     estimate_pose_monocular_refractive,
     estimate_pose_multiview_refractive,
 )
+from auv_tank_pose._compat import collect_runtime_metadata
 
 
 def rot_err_deg(R_est: np.ndarray, R_gt: np.ndarray) -> float:
@@ -151,14 +153,24 @@ def _record_step(rec: dict, T_est: Optional[np.ndarray], T_gt: np.ndarray, solve
 def main() -> None:
     proj = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data_root", type=str, default="datasets/sim_eval_traj")
-    parser.add_argument("--yolo_weights", type=str, default="weights/remus_yolo11n_pose_best.pt")
-    parser.add_argument("--out_dir", type=str, default=str(proj / "docs"))
+    parser.add_argument("--data_root", type=str, default=str(proj / "datasets" / "sim_eval_traj"))
+    parser.add_argument("--yolo_weights", type=str, default=str(proj / "weights" / "remus_yolo11n_pose_best.pt"))
+    parser.add_argument("--out_dir", type=str, default=str(proj / "outputs" / "evaluate_sim_closed_loop"))
+    parser.add_argument("--publish", action="store_true", help="Publish figures to docs/figures/ and JSON to docs/results/")
+    parser.add_argument("--results_suffix", type=str, default="", help="Optional suffix appended before extension (e.g. _v2)")
+    parser.add_argument("--device", type=str, default=None, help="Inference device (e.g. cuda:0 or cpu)")
     args = parser.parse_args()
 
     data_root = Path(args.data_root)
-    docs_dir = Path(args.out_dir)
-    docs_dir.mkdir(parents=True, exist_ok=True)
+    if args.publish:
+        fig_dir = proj / "docs" / "figures"
+        res_dir = proj / "docs" / "results"
+    else:
+        fig_dir = Path(args.out_dir)
+        res_dir = Path(args.out_dir)
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    res_dir.mkdir(parents=True, exist_ok=True)
+    suf = args.results_suffix
     ml_dir = data_root / "markerless"
     at_dir = data_root / "apriltag"
 
@@ -348,9 +360,9 @@ def main() -> None:
             mid_overlay_at = cv2.resize(np.hstack([at1, at2]), (2560, 720), interpolation=cv2.INTER_AREA)
 
     if mid_overlay_ml is not None:
-        cv2.imwrite(str(docs_dir / "sim_closed_loop_overlay.png"), mid_overlay_ml)
+        cv2.imwrite(str(fig_dir / f"sim_closed_loop_overlay{suf}.png"), mid_overlay_ml)
     if mid_overlay_at is not None:
-        cv2.imwrite(str(docs_dir / "sim_apriltag_overlay.png"), mid_overlay_at)
+        cv2.imwrite(str(fig_dir / f"sim_apriltag_overlay{suf}.png"), mid_overlay_at)
 
     gt_arr = np.array(gt_traj)
     fig = plt.figure(figsize=(14.5, 5.6))
@@ -384,7 +396,7 @@ def main() -> None:
     ax2.legend(fontsize=7.8, loc="upper right")
 
     plt.tight_layout()
-    plt.savefig(docs_dir / "sim_closed_loop_curves.png", dpi=150)
+    plt.savefig(fig_dir / f"sim_closed_loop_curves{suf}.png", dpi=150)
 
     occ_idx = np.arange(20, 27)
     non_occ_idx = np.array([i for i in range(n_frames) if i < 20 or i > 26])
@@ -434,7 +446,13 @@ def main() -> None:
         f"vs  6b Vision + Hydro EKF = {summary_out[m_ekf_drop]['occlusion_window_frames_20_26_mean_pos_mm']:.2f} mm"
     )
 
-    (docs_dir / "sim_closed_loop_results.json").write_text(json.dumps(summary_out, indent=2), encoding="utf-8")
+    res_json = res_dir / f"sim_closed_loop_results{suf}.json"
+    res_json.write_text(json.dumps(summary_out, indent=2), encoding="utf-8")
+    meta_json = res_dir / f"sim_closed_loop_results{suf}.meta.json"
+    meta_json.write_text(
+        json.dumps(collect_runtime_metadata({"script": "evaluate_sim_closed_loop", "device": args.device}), indent=2),
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

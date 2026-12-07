@@ -29,6 +29,7 @@ from auv_tank_pose import (
     look_at_extrinsics,
     render_charuco_board_png,
 )
+from auv_tank_pose.config import cameras_from_config, load_config
 
 
 def _rot_err_deg(R1: np.ndarray, R2: np.ndarray) -> float:
@@ -135,27 +136,9 @@ def main() -> None:
         f"Always measure 1 printed square with a steel ruler and pass --square_len_m!"
     )
 
-    media = cfg["media"]
+    cfg = load_config(args.config)
     res_w, res_h = cfg["cameras"]["resolution"]
-    cams_template = []
-    for key in ("cam_1", "cam_2"):
-        cc = cfg["cameras"][key]
-        K = np.array([[cc["fx"], 0.0, cc["cx"]], [0.0, cc["fy"], cc["cy"]], [0.0, 0.0, 1.0]], dtype=np.float64)
-        dist = np.asarray(cc.get("dist_coeffs", [0, 0, 0, 0, 0]), dtype=np.float64)
-        T_w_c = look_at_extrinsics(cc["position_world_m"], cc["look_at_world_m"])
-        cams_template.append(
-            SubmergedCamera(
-                K=K,
-                T_w_c=T_w_c,
-                port_type=cc["port_type"],
-                port_distance_m=cc["port_distance_m"],
-                port_glass_thickness_m=cc["port_glass_thickness_m"],
-                n_air=media["n_air"],
-                n_glass=media["n_glass"],
-                n_water=media["n_water"],
-                dist_coeffs=dist,
-            )
-        )
+    cams_template = cameras_from_config(cfg)
 
     anchor_idx = 0
     if is_selftest:

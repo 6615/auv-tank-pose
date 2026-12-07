@@ -8,10 +8,38 @@ version = "0.1.0"
 description = "Underwater diagonal dual-camera 3D/6D pose estimation & Isaac Sim tank digital twin toolkit"
 requires-python = ">=3.10"
 dependencies = [
-    "numpy",
-    "scipy",
-    "pyyaml",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pyyaml>=6.0",
+    "opencv-python>=4.7",
 ]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.7"]
+mesh = ["trimesh>=4.0"]
+apriltag = ["pupil-apriltags>=1.0.4"]
+# torch>=2.3 required for torch.amp.GradScaler("cuda") and weights_only=True
+vision = ["torch>=2.3", "torchvision>=0.18", "ultralytics>=8.3", "trimesh>=4.0"]
+train = ["auv-tank-pose[vision]", "pandas>=2.0"]
+dev = ["pytest>=8", "ruff>=0.6", "auv-tank-pose[viz,mesh,apriltag]"]
+all = ["auv-tank-pose[viz,mesh,apriltag,vision,train]"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 200
+
+[tool.ruff.lint]
+select = ["F", "E9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: runs longer than about 10 s",
+    "assets: needs datasets/, weights/ or docs/raw_inputs/ (see WP3)",
+    "vision: needs torch/torchvision/ultralytics",
+    "apriltag: needs pupil-apriltags",
+]

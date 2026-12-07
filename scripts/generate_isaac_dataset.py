@@ -21,6 +21,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
+from typing import Tuple
 import cv2
 import numpy as np
 import trimesh
@@ -30,10 +31,11 @@ from scipy.spatial.transform import Rotation
 from isaaclab.app import AppLauncher
 from isaacswim.launch import prepare_launch
 
+PROJ = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description="Generate Isaac Sim RTX Underwater Dataset & Test Trajectory")
-parser.add_argument("--config", type=str, default=str(Path(__file__).resolve().parents[1] / "configs" / "tank_and_cameras.yaml"))
+parser.add_argument("--config", type=str, default=str(PROJ / "configs" / "tank_and_cameras.yaml"))
 parser.add_argument("--mode", choices=["yolo_and_markerless", "eval_apriltag", "yolo_dataset", "eval_markerless"], default="yolo_and_markerless")
-parser.add_argument("--out_root", type=str, default="datasets")
+parser.add_argument("--out_root", type=str, default=str(PROJ / "datasets"))
 parser.add_argument("--num_train", type=int, default=220, help="Number of randomized stereo pairs for training")
 parser.add_argument("--num_val", type=int, default=40, help="Number of randomized stereo pairs for validation")
 parser.add_argument("--num_test_traj", type=int, default=48, help="Frames in unseen continuous 3D test trajectory")

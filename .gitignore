@@ -9,6 +9,7 @@ build/
 .mypy_cache/
 
 # Heavy assets / datasets / checkpoints (keep repo lightweight for review & PRs)
+outputs/
 datasets/
 weights/
 third_party/
