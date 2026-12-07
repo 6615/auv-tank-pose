@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Sequence, Tuple
 import numpy as np
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation, Slerp
 
 
 def readme_test_pose(s: float) -> Tuple[np.ndarray, np.ndarray]:
@@ -30,6 +30,40 @@ def readme_test_trajectory(n_frames: int = 48) -> List[Tuple[np.ndarray, np.ndar
     """Return `n_frames` poses `(pos_w, R_wb)` along the canonical README 3D S-curve."""
     denom = max(1, n_frames - 1)
     return [readme_test_pose(i / denom) for i in range(n_frames)]
+
+
+def pose_at_time_offset(
+    poses: Sequence[Tuple[np.ndarray, np.ndarray]],
+    frame_idx: int,
+    delta_s: float,
+    dt: float = 1.0 / 6.0,
+    is_readme: bool = False,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Evaluate pose at `t = frame_idx * dt + delta_s` for inter-camera time-offset modeling (WP6.1).
+    Uses exact analytical `readme_test_pose(s + delta_s / T_total)` when `is_readme=True`,
+    and linear + SO(3) SLERP interpolation for discrete sampled trajectories.
+    """
+    n = len(poses)
+    if abs(delta_s) < 1e-12 or n <= 1:
+        return poses[frame_idx]
+    if is_readme:
+        t_total = (n - 1) * float(dt)
+        s = float(frame_idx) / float(n - 1) + float(delta_s) / t_total
+        return readme_test_pose(s)
+
+    u = float(np.clip(frame_idx + float(delta_s) / float(dt), 0.0, float(n - 1)))
+    i0 = int(np.floor(u))
+    i1 = min(n - 1, i0 + 1)
+    alpha = u - i0
+    if i0 == i1 or alpha < 1e-12:
+        return poses[i0]
+    p0, R0 = poses[i0]
+    p1, R1 = poses[i1]
+    p = (1.0 - alpha) * p0 + alpha * p1
+    slerp = Slerp([0.0, 1.0], Rotation.from_matrix([R0, R1]))
+    R = slerp([alpha]).as_matrix()[0]
+    return p, R
 
 
 def random_smooth_trajectory(

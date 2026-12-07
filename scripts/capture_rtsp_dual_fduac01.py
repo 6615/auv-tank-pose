@@ -23,7 +23,13 @@ from typing import Optional
 import cv2
 import numpy as np
 
-from auv_tank_pose.capture import FramePacket, StereoPairGate, freeze_self_test
+from auv_tank_pose.capture import (
+    FramePacket,
+    StereoPairGate,
+    append_timestamp_jsonl,
+    freeze_self_test,
+    load_timestamps_jsonl,
+)
 
 
 class LowLatencyRTSPReader:
@@ -120,6 +126,7 @@ def main() -> None:
     parser.add_argument("--max_stale_ms", type=float, default=400.0, help="Max frame age before stream declared stalled")
     parser.add_argument("--cam2_offset_ms", type=float, default=0.0, help="Flash-calibrated Cam2 minus Cam1 latency offset (ms)")
     parser.add_argument("--fps", type=float, default=15.0, help="Target recording rate in record mode")
+    parser.add_argument("--no_preview", action="store_true", help="Disable cv2.imshow preview window (for headless Linux capture)")
     parser.add_argument("--self_test_freeze", action="store_true", help="Run offline frozen-stream deduplication self-test")
     args = parser.parse_args()
 
@@ -137,13 +144,22 @@ def main() -> None:
     # Resume numbering after any existing pair_XXXX.png files so existing captures are never overwritten!
     existing = sorted((out / "cam1").glob("pair_*.png"))
     saved = (int(existing[-1].stem.split("_")[-1]) + 1) if existing else 0
+    ts_jsonl_path = out / "sync_timestamps.jsonl"
     ts_path = out / "sync_timestamps.json"
-    timestamps = json.loads(ts_path.read_text(encoding="utf-8")) if ts_path.exists() else []
+    if ts_jsonl_path.exists():
+        timestamps = load_timestamps_jsonl(ts_jsonl_path)
+    elif ts_path.exists():
+        timestamps = json.loads(ts_path.read_text(encoding="utf-8"))
+    else:
+        timestamps = []
 
     gate = StereoPairGate(args.max_skew_ms, args.max_stale_ms, args.cam2_offset_ms)
     r1 = LowLatencyRTSPReader(args.rtsp1, "cam1").start()
     r2 = LowLatencyRTSPReader(args.rtsp2, "cam2").start()
-    print(f"[INFO] Dual FD-UAC-01 capture started (resuming at index {saved}). Press 's'/SPACE in calib mode, 'q' to quit.")
+    print(
+        f"[INFO] Dual FD-UAC-01 capture started (resuming at index {saved}, preview={'off' if args.no_preview else 'on'}). "
+        "Press 's'/SPACE in calib mode, 'q' or Ctrl+C to quit."
+    )
 
     next_save_mono = time.monotonic()
     try:
@@ -156,21 +172,25 @@ def main() -> None:
                 time.sleep(0.02)
                 continue
 
-            vis = np.hstack([cv2.resize(p1.image, (640, 360)), cv2.resize(p2.image, (640, 360))])
-            color = (40, 230, 60) if ok_pair else (30, 80, 255)
-            cv2.putText(
-                vis,
-                f"Arrival Skew: {skew_ms:5.1f}ms | Seq:({p1.seq},{p2.seq}) | {status_msg} | Saved:{saved}",
-                (14, 30),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.62,
-                color,
-                2,
-            )
-            cv2.imshow("FD-UAC-01 Dual RTSP Preview", vis)
-            key = cv2.waitKey(1) & 0xFF
-            if key == ord("q"):
-                break
+            key = 255
+            if not args.no_preview:
+                vis = np.hstack([cv2.resize(p1.image, (640, 360)), cv2.resize(p2.image, (640, 360))])
+                color = (40, 230, 60) if ok_pair else (30, 80, 255)
+                cv2.putText(
+                    vis,
+                    f"Arrival Skew: {skew_ms:5.1f}ms | Seq:({p1.seq},{p2.seq}) | {status_msg} | Saved:{saved}",
+                    (14, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.62,
+                    color,
+                    2,
+                )
+                cv2.imshow("FD-UAC-01 Dual RTSP Preview", vis)
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord("q"):
+                    break
+            else:
+                time.sleep(0.002)
 
             want_save = (args.mode == "calib" and key in (ord("s"), ord(" "))) or (
                 args.mode == "record" and now_m >= next_save_mono and ok_pair
@@ -188,7 +208,7 @@ def main() -> None:
 
                 gate.mark_saved(p1, p2)
                 next_save_mono = now_m + 1.0 / max(args.fps, 0.5)
-                timestamps.append({
+                rec = {
                     "idx": saved,
                     "seq1": p1.seq,
                     "seq2": p2.seq,
@@ -200,13 +220,18 @@ def main() -> None:
                     "pts2_ms": p2.stream_pts_ms,
                     "host_arrival_skew_ms": skew_ms,
                     "timestamp_source": "host_monotonic_arrival_not_sensor_exposure",
-                })
+                }
+                append_timestamp_jsonl(ts_jsonl_path, rec)
+                timestamps.append(rec)
                 print(f"[SAVED #{saved:04d}] seq=({p1.seq},{p2.seq}) arrival_skew={skew_ms:.2f} ms")
                 saved += 1
+    except KeyboardInterrupt:
+        print("\n[INFO] Interrupted by user, flushing final legacy JSON summary...")
     finally:
         r1.stop()
         r2.stop()
-        cv2.destroyAllWindows()
+        if not args.no_preview:
+            cv2.destroyAllWindows()
         ts_path.write_text(json.dumps(timestamps, indent=2), encoding="utf-8")
 
 

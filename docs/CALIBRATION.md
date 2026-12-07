@@ -86,6 +86,42 @@ python scripts/calibrate_dual_charuco.py \
 
 ---
 
-## 四、 敏感性容差表（WP6.1）
+## 四、 敏感性容差表与更严合格线说明（WP6.1）
 
-*待 WP6.1 敏感性分析脚本运行完成后自动补充各项标定参数与时间同步偏移的定量容差表。*
+下表由 `scripts/sensitivity_study.py --publish` 在 **21 条轨迹（README 48 帧 + 20 条三族随机轨迹，共 368 个位姿）** 上采用公共随机数（CRN）测得（完整数据见 `docs/results/sensitivity_study.json`）：
+
+![标定误差与时间偏移龙卷风敏感性图](figures/sensitivity_tornado.png)
+
+判定阈值：**位置中位误差增量 `≤ +2.0 mm` 且 SO(3) 旋转中位误差增量 `≤ +0.2°`**（在实测扰动档位之间线性插值，取无标记与 AprilTag 两者中的更严值）：
+
+| 参数项 | 作用范围 | 单位 | 无标记容差 (+2mm/+0.2°) | AprilTag 容差 (+2mm/+0.2°) | 建议标定上限（取更严值） |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `cx_cy_px` | `both_cams` | px | ≤ 0.336 px | ≤ 0.229 px | **≤ 0.229 px** |
+| `cx_cy_px` | `cam1_only` | px | ≤ 0.915 px | ≤ 0.433 px | **≤ 0.433 px** |
+| `fx_fy_pct` | `cam1_only` | % | ≤ 0.347 % | ≤ 0.223 % | **≤ 0.223 %** |
+| `fx_fy_pct` | `both_cams` | % | ≤ 0.706 % | ≤ 0.464 % | **≤ 0.464 %** |
+| `unmodeled_k1` | `cam1_only` | `\|k1\|` | ≤ 0.0122 | ≤ 0.0157 | **≤ 0.0122** |
+| `unmodeled_k1` | `both_cams` | `\|k1\|` | ≤ 0.0136 | ≤ 0.0211 | **≤ 0.0136** |
+| `extrinsic_rot_x_deg` | `cam2_only` | deg | ≤ 0.164 deg | ≤ 0.0208 deg | **≤ 0.0208 deg** |
+| `extrinsic_rot_y_deg` | `cam2_only` | deg | ≤ 0.0496 deg | ≤ 0.0227 deg | **≤ 0.0227 deg** |
+| `extrinsic_rot_z_deg` | `cam2_only` | deg | >0.2 deg | ≤ 0.16 deg | **≤ 0.16 deg** |
+| `extrinsic_trans_x_mm` | `cam2_only` | mm | ≤ 2.73 mm | ≤ 1.26 mm | **≤ 1.26 mm** |
+| `extrinsic_trans_y_mm` | `cam2_only` | mm | >5 mm | ≤ 1.18 mm | **≤ 1.18 mm** |
+| `extrinsic_trans_z_mm` | `cam2_only` | mm | >5 mm | >5 mm | >5 mm |
+| `port_tilt_y_deg` | `both_cams` | deg | ≤ 0.0554 deg | ≤ 0.0366 deg | **≤ 0.0366 deg** |
+| `port_tilt_y_deg` | `cam1_only` | deg | ≤ 0.168 deg | ≤ 0.0776 deg | **≤ 0.0776 deg** |
+| `port_tilt_x_deg` | `cam1_only` | deg | ≤ 0.587 deg | ≤ 0.0734 deg | **≤ 0.0734 deg** |
+| `port_tilt_x_deg` | `both_cams` | deg | ≤ 0.367 deg | ≤ 0.256 deg | **≤ 0.256 deg** |
+| `time_offset_ms` | `cam2_only` | ms | ≤ 25.1 ms | ≤ 10.5 ms | **≤ 10.5 ms** |
+| `port_distance_mm` | `cam1_only` / `both` | mm | >4 mm | >4 mm | >4 mm |
+| `glass_thickness_mm` | `cam1_only` / `both` | mm | >1 mm | >1 mm | >1 mm |
+| `n_water` | `both_cams` | Δn | >0.005 Δn | >0.005 Δn | >0.005 Δn |
+| `n_glass` | `cam1_only` / `both` | Δn | >0.02 Δn | >0.02 Δn | >0.02 Δn |
+
+### 相对 WP5 原初步合格线更严的关键约束（以本表为准）
+1. **主点 `cx, cy`**：容差表要求 **`≤ 0.23–0.43 px`**（远严于 WP5.3 初步设定的 `2 px`；需确保空气标定 25–40 视角完整覆盖四角、RMS `< 0.3 px`，合成自检已达 `0.12–0.14 px`）。
+2. **外参旋转（`extrinsic_rot_x/y`）与视窗倾角（`port_tilt_y`）**：在 `5.74 m` 长基线下，仅 `0.05°` 角度偏置即可造成 `5 mm` 射线偏移，AprilTag 容差严至 **`0.02°–0.04°`**（双机自检实测旋转误差 `0.012°`，满足要求；若视窗装配存在明显偏斜应启用 `--optimize_port_tilt` 并检查相关性警告）。
+3. **未建模畸变 `k1`**：允许上限仅 **`|k1| ≤ 0.012`**，真机 2.8 mm 广角镜（`|k1| ~ 0.15–0.25`）必须完成 WP5.3 空气标定。
+4. **双机时间同步偏移（`time_offset_ms`）**：动态工况下 AprilTag 要求 **`≤ 10.5 ms`**、无标记要求 **`≤ 25.1 ms`**；单帧量化（30 fps 下 `±33 ms`）已超出容差，必须使用 `scripts/estimate_flash_offset.py` 启用亚帧插值完成闪光同步标定（实测误差 `< 5 ms`）。
+5. **非敏感项**：视窗空气距（`> 4 mm`）、玻璃厚度（`> 1 mm`）、玻璃与水折射率（`> 0.02` / `> 0.005`）在当前标称精度下对位姿影响较小，按图纸标称值即可。
+
