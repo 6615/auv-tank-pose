@@ -24,6 +24,19 @@ from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
 
+_UNDISTORT_CRITERIA = (cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 100, 1e-12)
+
+
+def _undistort_to_normalized(uv: np.ndarray, K: np.ndarray, dist: np.ndarray) -> np.ndarray:
+    """Pixel -> ideal normalized coordinates with a converged iterative undistortion (OpenCV 4 & 5)."""
+    pts = np.ascontiguousarray(uv, dtype=np.float64).reshape(-1, 1, 2)
+    if hasattr(cv2, "undistortPointsIter"):  # OpenCV 4.x
+        out = cv2.undistortPointsIter(pts, K, dist, None, None, _UNDISTORT_CRITERIA)
+    else:  # OpenCV >= 5.x
+        out = cv2.undistortPoints(pts, K, dist, criteria=_UNDISTORT_CRITERIA)
+    return out.reshape(-1, 2)
+
+
 def _normalize(v: np.ndarray) -> np.ndarray:
     norm = np.linalg.norm(v, axis=-1, keepdims=True)
     return v / np.clip(norm, 1e-12, None)
@@ -116,7 +129,7 @@ class SubmergedCamera:
         orig_shape = uv.shape[:-1]
         uv_2d = uv.reshape(-1, 2)
         if self.dist_coeffs is not None:
-            undist = cv2.undistortPoints(uv_2d.reshape(-1, 1, 2), self.K, self.dist_coeffs).reshape(-1, 2)
+            undist = _undistort_to_normalized(uv_2d, self.K, self.dist_coeffs)
             hom = np.concatenate([undist, np.ones((len(uv_2d), 1), dtype=np.float64)], axis=-1)
             d_air = _normalize(hom)
         else:
