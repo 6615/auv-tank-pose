@@ -89,3 +89,30 @@
   - 超时（`> 1.0 s`）后通过 `is_stale()` 主动停止输出，防止无观测无限漂移。
 - **水动力模型保留为模块化可选后端**：`motion_model="hydro"` 与 `RemusHydroParams` 完整保留；待后续在水池完成真实干重、CG/BG 倾斜试验与拖曳阻尼参数辨识后，可平滑切回并定量对比 `hydro` 与 `constant_velocity` 在真实自由航行工况下的收益。
 - **向后兼容承诺**：评测脚本默认参数目前仍保持 `legacy` / `hydro` 以便与既有基线对齐；待阶段 B 实测复核并经所有者确认后，再在独立 PR 中决定是否切换默认值。
+
+---
+
+## 5. 阶段 B 渲染数据复核结果（WP7.5，未在 48 帧测试集上调参）
+
+严格使用仅在合成种子 `0..29` 上调得的 `configs/ekf_tuned.yaml`，按以下新开关重跑 48 帧 Isaac Sim 渲染测试集（不覆盖旧文件，结果写入 `docs/results/tro_markerless_upgrade_results_v2.json`）：
+
+```bash
+python scripts/evaluate_tro_markerless_upgrade.py \
+  --apriltag_init_strategy refine_all \
+  --fusion_policy vision_first \
+  --ekf_motion_model constant_velocity \
+  --ekf_config configs/ekf_tuned.yaml \
+  --tau_cruise 0 --ekf_init_speed 0 --publish --results_suffix _v2
+```
+
+| 管线 | v1 (`legacy` + `hydro`) Med Roll / Med SO(3) | v2 (`vision_first` + `CV`) Med Roll / Med SO(3) | 说明 |
+| :--- | :---: | :---: | :--- |
+| **A6（清水）** | `4.62° / 4.85°` | **`2.12° / 2.31°`**（无解 1 帧） | SO(3) 达标（`≤ 2.32°`）；Roll 降幅 54%，但较 `1.80°` 目标高 `0.32°`（见下述原因） |
+| **B3（同族降质）** | `5.07° / 5.21°` | **`2.39° / 3.57°`** | 横滚优于纯视觉自历史 `B2b`（`2.69°`） |
+| **C2（未见 OOD）** | `6.60° / 6.62°` | **`3.98° / 4.15°`** | 横滚与总旋转均下降约 40% |
+
+**A6 中位横滚 `2.12°`（目标 `1.80°`）与均值位置 `30.41 mm` 的诚实根因分析**（不针对 48 帧测试集回改参数）：
+- `configs/ekf_tuned.yaml` 在位姿级均质高斯噪声（`σ = 4.2 mm`）下选出了较紧的观测标准差与门限（`pos_std = 5.05 mm`，`mahalanobis_gate = 3.54`；在 6 自由度 $\chi^2_6$ 下固有内点误拒率约 `5.1%`）；
+- 在真实渲染序列中，该配置误拒了 `4` 帧有效双目视觉（第 `7–8` 帧因连续 4 帧单目后恢复双目导致角速度协方差回弹；第 `34–35` 帧因目标驶出对角共线低视差区、视觉误差从 `118 mm` 迅速收敛回 `1.4 mm` 而被紧门限当作跳变拒收）；
+- 后续真机与多轨迹改进方向：在 `PoseFusion` 中引入**随双目视差角/重投影残差自适应缩放的观测协方差 $R$**，并对单目→双目恢复首帧抑制速度交叉协方差回弹。
+
