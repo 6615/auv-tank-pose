@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "auv-tank-pose"
-version = "0.1.0"
+version = "0.2.0"
 description = "Underwater diagonal dual-camera 3D/6D pose estimation & Isaac Sim tank digital twin toolkit"
 requires-python = ">=3.10"
 dependencies = [

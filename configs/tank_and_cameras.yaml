@@ -83,6 +83,7 @@ torpedo_auv:
   usd_path: "datasets/models/REMUS_metric.usd"
   towing_facility_mesh_path: "datasets/models/Towing_Tank_Facility_metric.obj"
   dorsal_sting_mount_half_span_m: 0.045  # STL 实测顶部竖直拖杆支座宽 60.15 mm (留余量 ±45 mm)
+  acrylic_mid_tube_half_length_m: 0.235 # 透明亚克力中段半长（|x_body| <= 0.235 m 透光不遮挡；实物边界待确认，见 §6.3）
   hull_length_m: 0.778428
   hull_diameter_m: 0.114570
   fin_span_m: 0.157162
@@ -91,7 +92,7 @@ torpedo_auv:
   center_of_buoyancy_in_visual_body_m: [0.036840, 0.000000, 0.003406]
   hydro_and_mass_nominal_prior: true
 
-  # 严格吸附于 REMUS_metric_outer.obj 外表面三角网格的 7 个三维几何特征点 (表面残差 < 1e-6 mm)
+  # 严格吸附于 REMUS_metric_outer.obj 外表面三角网格的 7 个三维几何特征点 (表面残差 < 0.001 mm，实测最大 0.000638 mm)
   keypoints_body_m:
     nose_tip:          [ 0.389214,  0.000000,  0.019414]
     tail_tip:          [-0.389205, -0.000001,  0.000621]

@@ -20,6 +20,7 @@ import json
 import os
 import shutil
 import sys
+import warnings
 from pathlib import Path
 from typing import Tuple
 import cv2
@@ -39,7 +40,12 @@ parser.add_argument("--out_root", type=str, default=str(PROJ / "datasets"))
 parser.add_argument("--num_train", type=int, default=220, help="Number of randomized stereo pairs for training")
 parser.add_argument("--num_val", type=int, default=40, help="Number of randomized stereo pairs for validation")
 parser.add_argument("--num_test_traj", type=int, default=48, help="Frames in unseen continuous 3D test trajectory")
+parser.add_argument("--traj_family", choices=["readme", "kinematic", "hydro", "towed"], default="readme", help="Test trajectory family (WP7.5)")
+parser.add_argument("--traj_seed", type=int, default=0, help="Random seed when --traj_family != readme")
 parser.add_argument("--scale_div", type=int, default=1, help="Resolution divisor (1 = native 1920x1080)")
+water_grp = parser.add_mutually_exclusive_group()
+water_grp.add_argument("--require_water_rendering", dest="require_water_rendering", action="store_true", default=True, help="Fail instead of silently producing non-underwater renders if apply_water_rendering fails (WP9.1)")
+water_grp.add_argument("--no_require_water_rendering", dest="require_water_rendering", action="store_false")
 AppLauncher.add_app_launcher_args(parser)
 parser.set_defaults(visualizer=None, enable_cameras=True)
 args_cli = parser.parse_args()
@@ -130,10 +136,20 @@ def _build_tank_scene(cfg: dict, usd_asset_path: str, scale_div: int = 1):
         )
     )
 
+    water_rendering_applied = False
     try:
         apply_water_rendering(OceanSimWater.jerlov("II"))
-    except Exception:
-        pass
+        water_rendering_applied = True
+    except Exception as exc:
+        if args_cli.require_water_rendering:
+            raise RuntimeError(
+                f"apply_water_rendering failed and --require_water_rendering is enabled: {exc}"
+            ) from exc
+        warnings.warn(
+            f"apply_water_rendering failed ({exc}); continuing WITHOUT underwater optical rendering because --no_require_water_rendering was passed!",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     full_w, full_h = cfg["cameras"]["resolution"]
     res_w, res_h = full_w // scale_div, full_h // scale_div
@@ -194,7 +210,7 @@ def _build_tank_scene(cfg: dict, usd_asset_path: str, scale_div: int = 1):
             )
         )
 
-    return sim, torpedo, cams_isaac, submerged_cams, (res_w, res_h)
+    return sim, torpedo, cams_isaac, submerged_cams, (res_w, res_h), water_rendering_applied
 
 
 def _set_pose_and_capture(sim, torpedo, cams_isaac, submerged_cams, pos_xyz: np.ndarray, R_wb: np.ndarray, light_prim=None, light_val=None):
@@ -230,11 +246,13 @@ def _set_pose_and_capture(sim, torpedo, cams_isaac, submerged_cams, pos_xyz: np.
     return bgr_warped
 
 
-def _unseen_test_trajectory(n_frames: int) -> list[tuple[np.ndarray, np.ndarray]]:
-    """48-frame 3D S-curve kinematic trajectory inside the 5.280 x 3.520 x 1.050 m glass tank."""
-    from auv_tank_pose.trajectories import readme_test_trajectory
+def _unseen_test_trajectory(n_frames: int, family: str = "readme", seed: int = 0) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Generate test trajectory inside the 5.280 x 3.520 x 1.050 m glass tank."""
+    from auv_tank_pose.trajectories import random_smooth_trajectory, readme_test_trajectory
 
-    return readme_test_trajectory(n_frames=n_frames)
+    if family == "readme":
+        return readme_test_trajectory(n_frames=n_frames)
+    return random_smooth_trajectory(seed=seed, family=family, n_frames=n_frames, dt=1.0 / 6.0)
 
 
 def _compute_true_keypoint_vis(
@@ -326,9 +344,10 @@ def main() -> None:
     faces = np.asarray(hull_mesh.faces, dtype=np.int32)
     hull_sample_b = verts_b[:: max(1, len(verts_b) // 256)]
 
-    # Precompute opaque 3D-printed nose & tail triangles (|x| > 0.235 m) for exact self-occlusion ray checks!
+    # Precompute opaque 3D-printed nose & tail triangles (|x| > acrylic_mid_tube_half_length_m) for exact self-occlusion ray checks!
+    acrylic_half_len = float(cfg["torpedo_auv"].get("acrylic_mid_tube_half_length_m", 0.235))
     tri_cx = (verts_b[faces[:, 0], 0] + verts_b[faces[:, 1], 0] + verts_b[faces[:, 2], 0]) / 3.0
-    op_faces = faces[np.abs(tri_cx) > 0.235]
+    op_faces = faces[np.abs(tri_cx) > acrylic_half_len]
     # Subsample opaque triangles to ~4,000 faces for <0.2ms vectorized exact ray occlusion
     op_faces = op_faces[:: max(1, len(op_faces) // 4000)]
     op_v0 = verts_b[op_faces[:, 0]]
@@ -340,12 +359,14 @@ def main() -> None:
     use_tags_only = args_cli.mode == "eval_apriltag"
     active_usd = usd_tags if use_tags_only else usd_clean
 
-    sim, torpedo, cams_isaac, sub_cams, (W, H) = _build_tank_scene(cfg, active_usd, scale_div=args_cli.scale_div)
+    sim, torpedo, cams_isaac, sub_cams, (W, H), water_rendering_applied = _build_tank_scene(cfg, active_usd, scale_div=args_cli.scale_div)
     light_prim = sim.stage.GetPrimAtPath("/World/Light")
 
     cam_meta = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "config_sha256": cfg_sha256,
+        "water_rendering_applied": bool(water_rendering_applied),
+        "acrylic_mid_tube_half_length_m": acrylic_half_len,
         "image_size": [W, H],
         "keypoint_names": kpt_names,
         "keypoints_body_m": pts_kpts_b.tolist(),
@@ -447,8 +468,8 @@ def main() -> None:
         (ev_dir / "cam1").mkdir(parents=True, exist_ok=True)
         (ev_dir / "cam2").mkdir(parents=True, exist_ok=True)
 
-        traj = _unseen_test_trajectory(args_cli.num_test_traj)
-        print(f"[Isaac Eval Seq] Rendering {len(traj)}-frame unseen trajectory ({sub_name}) at {W}x{H}...", flush=True)
+        traj = _unseen_test_trajectory(args_cli.num_test_traj, family=args_cli.traj_family, seed=args_cli.traj_seed)
+        print(f"[Isaac Eval Seq] Rendering {len(traj)}-frame unseen trajectory ({sub_name}, family={args_cli.traj_family}, seed={args_cli.traj_seed}) at {W}x{H}...", flush=True)
         frames_gt = []
         for f_i, (pos, R_wb) in enumerate(traj):
             imgs = _set_pose_and_capture(sim, torpedo, cams_isaac, sub_cams, pos, R_wb, light_prim, (2350.0, (0.84, 0.94, 1.0)))

@@ -4,11 +4,20 @@ Train Stage-2 High-Resolution ROI-Zoom Spatial-Softmax (DSNT) + Anisotropic Spre
 Supervises coordinate & Gaussian peak sharpness ONLY on truly unoccluded keypoints (`v == 2`),
 while encouraging wider spatial uncertainty spread on self-occluded (`v == 1`) keypoints!
 
+Important Metrology / Reproducibility Notes (WP9):
+  - `pretrained=True` downloads torchvision ImageNet ResNet34 weights over the internet unless cached.
+  - The anisotropic spread term uses `diff_xy / s_xy + 0.08 * log(s_xy)`. Because the log regularizer
+    weight is `0.08` (not `1.0`), predicted `std_uv` values are NOT statistically calibrated
+    uncertainties; they serve as relative inverse-variance weights coupled to downstream evidence gates.
+  - Pass `--seed` for deterministic torch, NumPy, DataLoader worker, and dataset augmentation RNGs.
+
 Saves best checkpoint to: weights/remus_tro_roi_dsnt_best.pt
 """
 
 from __future__ import annotations
 
+import argparse
+import random
 import time
 from pathlib import Path
 import cv2
@@ -26,8 +35,10 @@ from auv_tank_pose.tro_markerless_pose import full_uv_to_roi_norm
 
 
 class RemusROIPoseDataset(Dataset):
-    def __init__(self, root_dir: Path, split: str, augment: bool = True) -> None:
+    def __init__(self, root_dir: Path, split: str, augment: bool = True, base_seed: int = 2026) -> None:
         self.augment = augment
+        self.base_seed = int(base_seed)
+        self._aug_counter = 0
         self.samples = []
         img_dir = root_dir / "images" / split
         lbl_dir = root_dir / "labels" / split
@@ -58,7 +69,11 @@ class RemusROIPoseDataset(Dataset):
 
     def __getitem__(self, idx: int):
         img, bbox_orig, kpts_full, vflag = self.samples[idx]
-        rng = np.random.default_rng() if self.augment else np.random.default_rng(idx + 100)
+        if self.augment:
+            self._aug_counter += 1
+            rng = np.random.default_rng(self.base_seed + idx * 100003 + self._aug_counter * 1009)
+        else:
+            rng = np.random.default_rng(idx + 100)
 
         bbox = bbox_orig.copy()
         pad_scale = 1.38
@@ -96,12 +111,13 @@ class RemusROIPoseDataset(Dataset):
         )
 
 
-def dsnt_js_heatmap_loss(
+def dsnt_kl_heatmap_loss(
     prob: torch.Tensor,
     target_norm: torch.Tensor,
     vis: torch.Tensor,
     sigma_norm: float = 0.016,
 ) -> torch.Tensor:
+    """Forward KL divergence KL(gt_gaussian || predicted_prob) on unoccluded keypoints (WP9.3)."""
     B, K, Hh, Wh = prob.shape
     gx = ((torch.arange(Wh, device=prob.device, dtype=prob.dtype) + 0.5) / float(Wh)).view(1, 1, 1, Wh)
     gy = ((torch.arange(Hh, device=prob.device, dtype=prob.dtype) + 0.5) / float(Hh)).view(1, 1, Hh, 1)
@@ -116,49 +132,99 @@ def dsnt_js_heatmap_loss(
     return (kl * vis).sum() / (vis.sum() + 1e-6)
 
 
+# Backwards-compatible alias for earlier scripts importing `dsnt_js_heatmap_loss` (WP9.3)
+dsnt_js_heatmap_loss = dsnt_kl_heatmap_loss
+
+
+def _seed_worker(worker_id: int) -> None:
+    worker_seed = torch.initial_seed() % (2**32)
+    np.random.seed(worker_seed)
+    random.seed(worker_seed)
+
+
 def main() -> None:
     proj = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser(description="Train Stage-2 T-RO ROI-Zoom DSNT Network")
+    parser.add_argument("--data_root", type=str, default=str(proj / "datasets" / "remus_yolo_pose"))
+    parser.add_argument("--out", type=str, default=str(proj / "weights" / "remus_tro_roi_dsnt_best.pt"))
+    parser.add_argument("--epochs", type=int, default=90)
+    parser.add_argument("--batch", type=int, default=32)
+    parser.add_argument("--seed", type=int, default=2026, help="Global deterministic seed (WP9.8)")
+    parser.add_argument("--device", type=str, default="cuda:0" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--no_pretrained", action="store_true", help="Disable ImageNet download for offline runs")
+    args = parser.parse_args()
+
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
     cv2.setNumThreads(0)
-    ds_root = proj / "datasets" / "remus_yolo_pose"
-    out_ckpt = proj / "weights" / "remus_tro_roi_dsnt_best.pt"
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    ds_root = Path(args.data_root)
+    out_ckpt = Path(args.out)
+    out_ckpt.parent.mkdir(parents=True, exist_ok=True)
+    device = torch.device(args.device)
+    use_amp = device.type == "cuda"
 
     t0 = time.time()
-    train_ds = RemusROIPoseDataset(ds_root, "train", augment=True)
-    val_ds = RemusROIPoseDataset(ds_root, "val", augment=False)
-    print(f"[T-RO ROI-DSNT] Loaded {len(train_ds)} train & {len(val_ds)} val crops into RAM ({time.time()-t0:.1f}s)", flush=True)
+    train_ds = RemusROIPoseDataset(ds_root, "train", augment=True, base_seed=args.seed)
+    val_ds = RemusROIPoseDataset(ds_root, "val", augment=False, base_seed=args.seed)
+    print(
+        f"[T-RO ROI-DSNT] Loaded {len(train_ds)} train & {len(val_ds)} val crops into RAM "
+        f"({time.time()-t0:.1f}s | device={device} | seed={args.seed})",
+        flush=True,
+    )
 
-    train_loader = DataLoader(train_ds, batch_size=32, shuffle=True, num_workers=0, pin_memory=True)
-    val_loader = DataLoader(val_ds, batch_size=32, shuffle=False, num_workers=0, pin_memory=True)
+    gen = torch.Generator()
+    gen.manual_seed(args.seed)
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=args.batch,
+        shuffle=True,
+        num_workers=0,
+        pin_memory=use_amp,
+        worker_init_fn=_seed_worker,
+        generator=gen,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=args.batch,
+        shuffle=False,
+        num_workers=0,
+        pin_memory=use_amp,
+        worker_init_fn=_seed_worker,
+    )
 
-    model = ROIZoomDSNTNet(num_keypoints=7, pretrained=True).to(device)
+    # Note: pretrained=True fetches torchvision ImageNet weights over the network unless cached.
+    model = ROIZoomDSNTNet(num_keypoints=7, pretrained=not args.no_pretrained).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=9e-4, weight_decay=1e-4)
-    epochs = 90
+    epochs = int(args.epochs)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=2e-5)
-    scaler = torch.amp.GradScaler("cuda")
+    scaler = torch.amp.GradScaler(device.type, enabled=use_amp)
 
     best_val_px = 999.0
     for ep in range(1, epochs + 1):
         model.train()
         for inp, uv_gt, vis_ok, vis_occ, _, _ in train_loader:
-            inp = inp.to(device, non_blocking=True)
-            uv_gt = uv_gt.to(device, non_blocking=True)
-            vis_ok = vis_ok.to(device, non_blocking=True)
-            vis_occ = vis_occ.to(device, non_blocking=True)
+            inp = inp.to(device, non_blocking=use_amp)
+            uv_gt = uv_gt.to(device, non_blocking=use_amp)
+            vis_ok = vis_ok.to(device, non_blocking=use_amp)
+            vis_occ = vis_occ.to(device, non_blocking=use_amp)
 
             optimizer.zero_grad(set_to_none=True)
-            with torch.amp.autocast("cuda"):
+            with torch.amp.autocast(device_type=device.type, enabled=use_amp):
                 uv_pred, std_uv_pred, prob, _ = model(inp)
                 diff_xy = torch.abs(uv_pred - uv_gt)  # (B, K, 2)
                 s_xy = torch.clamp(std_uv_pred, 0.004, 0.25)
 
-                # Anisotropic per-axis NLL + L1 on unoccluded visible keypoints (v == 2)
+                # Uncalibrated anisotropic per-axis spread objective (0.08*log(s) weight; see module docstring!)
                 nll_xy = (diff_xy / s_xy + 0.08 * torch.log(s_xy)).sum(dim=-1) * vis_ok
                 l1_norm = torch.linalg.norm(uv_pred - uv_gt, dim=-1) * vis_ok
 
                 loss_coord = l1_norm.sum() / (vis_ok.sum() + 1e-6)
                 loss_nll = nll_xy.sum() / (vis_ok.sum() + 1e-6)
-                loss_hm = dsnt_js_heatmap_loss(prob.float(), uv_gt.float(), vis_ok.float())
+                loss_hm = dsnt_kl_heatmap_loss(prob.float(), uv_gt.float(), vis_ok.float())
 
                 # On occluded (v == 1) keypoints, encourage high spatial spread (>= 0.095) so they are downweighted/rejected!
                 occ_spread_pen = (F.relu(0.095 - std_uv_pred.mean(dim=-1)) * vis_occ).sum() / (vis_occ.sum() + 1.0)
