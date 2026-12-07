@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 from pathlib import Path
 import cv2
 import numpy as np
@@ -21,7 +22,6 @@ import yaml
 from scipy.spatial.transform import Rotation
 
 from auv_tank_pose import (
-    SubmergedCamera,
     calibrate_dual_submerged_rig,
     compute_relative_extrinsics,
     create_charuco_board,
@@ -29,7 +29,9 @@ from auv_tank_pose import (
     look_at_extrinsics,
     render_charuco_board_png,
 )
+from auv_tank_pose.calibration_charuco import evaluate_dual_calibration_diagnostics
 from auv_tank_pose.config import cameras_from_config, load_config
+from auv_tank_pose.synthetic_render import render_planar_target
 
 
 def _rot_err_deg(R1: np.ndarray, R2: np.ndarray) -> float:
@@ -37,59 +39,21 @@ def _rot_err_deg(R1: np.ndarray, R2: np.ndarray) -> float:
     return float(np.degrees(np.arccos(tr)))
 
 
-def _warp_board_into_flatport_image(
-    cam: SubmergedCamera,
-    board_img: np.ndarray,
-    board_w_m: float,
-    board_h_m: float,
-    pad_m: float,
-    T_w_b: np.ndarray,
-    img_w: int,
-    img_h: int,
-) -> np.ndarray:
-    """Render a physical underwater planar target into a flat-port camera image via dense Snell projection."""
-    canvas = np.full((img_h, img_w, 3), (58, 44, 24), dtype=np.uint8)
-    bh, bw = board_img.shape[:2]
-    x_min, x_max = -pad_m, board_w_m + pad_m
-    y_min, y_max = -pad_m, board_h_m + pad_m
-
-    quad_3d_b = np.array([[x_min, y_min, 0], [x_max, y_min, 0], [x_max, y_max, 0], [x_min, y_max, 0]], dtype=np.float64)
-    quad_3d_w = quad_3d_b @ T_w_b[:3, :3].T + T_w_b[:3, 3]
-
-    pts_c = (quad_3d_w - cam.T_w_c[:3, 3]) @ cam.T_w_c[:3, :3]
-    if np.any(pts_c[:, 2] <= 0.2):
-        return canvas
-
-    gx, gy = 8, 6
-    xs = np.linspace(x_min, x_max, gx + 1)
-    ys = np.linspace(y_min, y_max, gy + 1)
-    us_tex = np.linspace(0, bw - 1, gx + 1)
-    vs_tex = np.linspace(0, bh - 1, gy + 1)
-
-    grid_x, grid_y = np.meshgrid(xs, ys)
-    pts_b = np.stack([grid_x.ravel(), grid_y.ravel(), np.zeros(grid_x.size)], axis=-1)
-    pts_w = pts_b @ T_w_b[:3, :3].T + T_w_b[:3, 3]
-    uv_img = cam.project_world_point(pts_w)
-    if not np.all(np.isfinite(uv_img)):
-        return canvas
-    uv_img = uv_img.reshape(gy + 1, gx + 1, 2)
-
-    for iy in range(gy):
-        for ix in range(gx):
-            src_q = np.array(
-                [[us_tex[ix], vs_tex[iy]], [us_tex[ix + 1], vs_tex[iy]], [us_tex[ix + 1], vs_tex[iy + 1]], [us_tex[ix], vs_tex[iy + 1]]],
-                dtype=np.float32,
-            )
-            dst_q = np.array(
-                [uv_img[iy, ix], uv_img[iy, ix + 1], uv_img[iy + 1, ix + 1], uv_img[iy + 1, ix]],
-                dtype=np.float32,
-            )
-            H_mat = cv2.getPerspectiveTransform(src_q, dst_q)
-            warped = cv2.warpPerspective(board_img, H_mat, (img_w, img_h))
-            mask = np.zeros((img_h, img_w), dtype=np.uint8)
-            cv2.fillConvexPoly(mask, np.round(dst_q).astype(np.int32), 255)
-            canvas[mask > 0] = warped[mask > 0]
-    return canvas
+def _load_intrinsics_yaml(path_str: str) -> tuple[dict, dict]:
+    p = Path(path_str)
+    raw_bytes = p.read_bytes()
+    data = yaml.safe_load(raw_bytes.decode("utf-8"))
+    override = {
+        "K": np.asarray(data["K"], dtype=np.float64),
+        "dist_coeffs": np.asarray(data.get("dist", data.get("dist_coeffs", [0, 0, 0, 0, 0])), dtype=np.float64),
+    }
+    prov = {
+        "path": str(p),
+        "sha256": hashlib.sha256(raw_bytes).hexdigest(),
+        "rms_px": data.get("rms_px"),
+        "date_utc": data.get("date_utc"),
+    }
+    return override, prov
 
 
 def main() -> None:
@@ -106,6 +70,10 @@ def main() -> None:
     parser.add_argument("--board_thickness_m", type=float, default=0.005, help="Rigid backing plate distance between front & back prints in meters")
     parser.add_argument("--single_sided", action="store_true", help="Set if both cameras observe the SAME front face rather than back-to-back faces")
     parser.add_argument("--world_anchor_yaml", type=str, default="", help="YAML containing 4x4 `T_w_board` and optional `anchor_stem` / `anchor_frame_idx` to align rig to Z-up tank world")
+    parser.add_argument("--intrinsics1", type=str, default="", help="Path to cam_1 air intrinsics YAML from calibrate_intrinsics_air.py (WP5.4)")
+    parser.add_argument("--intrinsics2", type=str, default="", help="Path to cam_2 air intrinsics YAML from calibrate_intrinsics_air.py (WP5.4)")
+    parser.add_argument("--estimate_front_back", action="store_true", help="Jointly estimate 6-DoF double-sided board front-to-back printing offset (WP5.4)")
+    parser.add_argument("--optimize_port_tilt", action="store_true", help="Jointly optimize ±3 deg flat-port glass normal tilt per camera (WP5.6)")
     parser.add_argument("--export_printable_png", type=str, default="", help="Optional path to export printable ChArUco PNG")
     parser.add_argument("--self_test", action="store_true", help="Render synthetic underwater ChArUco images & verify calibration accuracy in isolation")
     args = parser.parse_args()
@@ -138,7 +106,24 @@ def main() -> None:
 
     cfg = load_config(args.config)
     res_w, res_h = cfg["cameras"]["resolution"]
-    cams_template = cameras_from_config(cfg)
+    intr_overrides = {}
+    intr_provenance = {}
+    if args.intrinsics1:
+        ov1, pr1 = _load_intrinsics_yaml(args.intrinsics1)
+        intr_overrides["cam_1"] = ov1
+        intr_provenance["cam_1"] = pr1
+    if args.intrinsics2:
+        ov2, pr2 = _load_intrinsics_yaml(args.intrinsics2)
+        intr_overrides["cam_2"] = ov2
+        intr_provenance["cam_2"] = pr2
+    intrinsics_source = "air_calibrated" if len(intr_overrides) == 2 else ("partial_air_calibrated" if intr_overrides else "sim_prior")
+    if not is_selftest and len(intr_overrides) < 2:
+        print(
+            "\n[WARNING] Real calibration running WITHOUT both --intrinsics1 and --intrinsics2! "
+            f"Falling back to nominal simulation intrinsics ({intrinsics_source}). "
+            "Run scripts/calibrate_intrinsics_air.py for both housings first!\n"
+        )
+    cams_template = cameras_from_config(cfg, intrinsics_overrides=intr_overrides or None)
 
     anchor_idx = 0
     if is_selftest:
@@ -169,8 +154,8 @@ def main() -> None:
             if i == 0:
                 T_w_b0 = T_wb_front.copy()
 
-            img1 = _warp_board_into_flatport_image(cams_template[0], board_png, board_w, board_h, pad_m, T_wb_front, res_w, res_h)
-            img2 = _warp_board_into_flatport_image(cams_template[1], board_png, board_w, board_h, pad_m, T_wb_back, res_w, res_h)
+            img1 = render_planar_target(cams_template[0], board_png, board_w, board_h, pad_m, T_wb_front, res_w, res_h)
+            img2 = render_planar_target(cams_template[1], board_png, board_w, board_h, pad_m, T_wb_back, res_w, res_h)
             img1 = np.clip(img1.astype(np.int16) + rng.integers(-4, 5, size=img1.shape), 0, 255).astype(np.uint8)
             img2 = np.clip(img2.astype(np.int16) + rng.integers(-4, 5, size=img2.shape), 0, 255).astype(np.uint8)
 
@@ -222,9 +207,36 @@ def main() -> None:
         cam2_sees_back_face=use_back_face,
         board_thickness_m=args.board_thickness_m,
         board_width_m=sq_x * sq_m,
+        estimate_front_back=args.estimate_front_back,
+        optimize_port_tilt=args.optimize_port_tilt,
     )
 
-    print(f"Frames used: {res['num_frames_used']}/{len(paired_stems)} | Final Refractive Reprojection RMSE: {res['reproj_rmse_px']:.3f} px")
+    diag = evaluate_dual_calibration_diagnostics(
+        cams_template[0],
+        cams_template[1],
+        res["cam1_opt"],
+        res["cam2_opt"],
+        corners_3d,
+        dets1,
+        dets2,
+        squares_x=sq_x,
+        squares_y=sq_y,
+        square_len_m=sq_m,
+        board_poses_w=res["board_poses_w"],
+        cam2_sees_back_face=use_back_face,
+        T_front_back=res["T_front_back_est"],
+        board_thickness_m=args.board_thickness_m,
+        board_width_m=sq_x * sq_m,
+        estimate_front_back=args.estimate_front_back,
+        optimize_port_tilt=args.optimize_port_tilt,
+    )
+
+    print(
+        f"Frames used: {res['num_frames_used']}/{len(paired_stems)} | Final Refractive Reprojection RMSE: {res['reproj_rmse_px']:.3f} px | "
+        f"20% Holdout RMSE: {diag['holdout_reproj_rmse_px']} px | "
+        f"Triangulated Scale Bias: {diag['adjacent_corner_scale_check']['median_bias_mm']} mm "
+        f"(MAD: {diag['adjacent_corner_scale_check']['mad_mm']} mm, n={diag['adjacent_corner_scale_check']['n_adjacent_pairs']})"
+    )
     if is_selftest:
         T_21_gt = compute_relative_extrinsics(cams_template[0].T_w_c, cams_template[1].T_w_c)
         T_21_est = res["T_c2_c1"]
@@ -236,6 +248,8 @@ def main() -> None:
 
     out_dict = {
         "calibration_source": "synthetic_self_test" if is_selftest else "field_images",
+        "intrinsics_source": intrinsics_source,
+        "intrinsics_provenance": intr_provenance,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "world_frame": res["world_frame"],
         "gravity_world_unit": [0.0, 0.0, -1.0] if res["world_frame"] == "tank_world" else None,
@@ -246,8 +260,16 @@ def main() -> None:
             "marker_len_m": mk_m,
             "double_sided": bool(use_back_face),
             "board_thickness_m": args.board_thickness_m,
+            "estimate_front_back": bool(args.estimate_front_back),
+            "front_back_delta_mm": round(float(res["front_back_delta_mm"]), 4),
+            "front_back_delta_deg": round(float(res["front_back_delta_deg"]), 4),
         },
         "reproj_rmse_px": res["reproj_rmse_px"],
+        "holdout_reproj_rmse_px": diag["holdout_reproj_rmse_px"],
+        "adjacent_corner_scale_check": diag["adjacent_corner_scale_check"],
+        "port_tilt_cam1_deg": [round(float(v), 4) for v in res["port_tilt_cam1_deg"]],
+        "port_tilt_cam2_deg": [round(float(v), 4) for v in res["port_tilt_cam2_deg"]],
+        "high_corr_pairs": [[a, b, float(c)] for a, b, c in res["high_corr_pairs"]],
         "num_frames_used": res["num_frames_used"],
         "T_c2_c1": res["T_c2_c1"].tolist(),
         "T_w_c1": res["T_w_c1"].tolist(),
@@ -260,6 +282,7 @@ def main() -> None:
                 "port_type": c.port_type,
                 "port_distance_m": c.port_distance_m,
                 "port_glass_thickness_m": c.port_glass_thickness_m,
+                "port_normal_cam": c.port_normal_cam.tolist(),
                 "n_air": c.n_air,
                 "n_glass": c.n_glass,
                 "n_water": c.n_water,

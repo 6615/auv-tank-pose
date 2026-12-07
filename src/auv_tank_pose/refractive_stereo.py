@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
+import warnings
 
 import cv2
 import numpy as np
@@ -35,6 +36,96 @@ def _undistort_to_normalized(uv: np.ndarray, K: np.ndarray, dist: np.ndarray) ->
     else:  # OpenCV >= 5.x
         out = cv2.undistortPoints(pts, K, dist, criteria=_UNDISTORT_CRITERIA)
     return out.reshape(-1, 2)
+
+
+def check_distortion_monotonic(
+    K: np.ndarray,
+    dist: Optional[np.ndarray],
+    image_size: Tuple[int, int],
+    margin: float = 1.05,
+) -> Tuple[bool, Optional[float]]:
+    """
+    Verify that the radial + tangential OpenCV lens distortion model is strictly monotonic (invertible)
+    across the full image sensor plus `margin` (WP5.2).
+
+    Supports both 5-coefficient (k1, k2, p1, p2, k3) and 8-coefficient rational (k1..k6) models.
+    Returns `(is_monotonic, first_fold_radius_or_None)` where radius is undistorted normalized radius `r`.
+    """
+    if dist is None:
+        return True, None
+    d = np.asarray(dist, dtype=np.float64).ravel()
+    if d.size == 0 or not np.any(np.abs(d) > 1e-12):
+        return True, None
+    coeffs = np.zeros(8, dtype=np.float64)
+    coeffs[: min(8, d.size)] = d[: min(8, d.size)]
+    k1, k2, p1, p2, k3, k4, k5, k6 = coeffs
+
+    K = np.asarray(K, dtype=np.float64)
+    W, H = int(image_size[0]), int(image_size[1])
+    corners = np.array([[0.0, 0.0], [W - 1.0, 0.0], [W - 1.0, H - 1.0], [0.0, H - 1.0]], dtype=np.float64)
+    xn_c = (corners[:, 0] - K[0, 2]) / K[0, 0]
+    yn_c = (corners[:, 1] - K[1, 2]) / K[1, 1]
+    r_corner_d = float(np.max(np.hypot(xn_c, yn_c)))
+
+    # 1) Dense 1D radial monotonicity check r -> r_d(r)
+    rs = np.linspace(0.0, 4.0, 40001)
+    s = rs * rs
+    num = 1.0 + s * (k1 + s * (k2 + s * k3))
+    den = 1.0 + s * (k4 + s * (k5 + s * k6))
+    bad_den = den <= 1e-6
+    if np.any(bad_den):
+        first_bad = int(np.argmax(bad_den))
+        if first_bad == 0:
+            return False, 0.0
+        rs = rs[:first_bad]
+        num = num[:first_bad]
+        den = den[:first_bad]
+
+    rds = rs * (num / den)
+    dr = np.diff(rds)
+    non_inc = dr <= 0.0
+    if np.any(non_inc):
+        fold_idx = int(np.argmax(non_inc))
+        r_fold = float(rs[fold_idx])
+        mono_rds = rds[: fold_idx + 1]
+    else:
+        r_fold = None
+        mono_rds = rds
+
+    if float(np.max(mono_rds)) < r_corner_d:
+        return False, (r_fold if r_fold is not None else float(rs[-1]))
+
+    r_max = float(rs[int(np.argmax(mono_rds >= r_corner_d))])
+    r_limit = float(margin) * r_max
+    if r_fold is not None and r_fold <= r_limit:
+        return False, r_fold
+
+    # 2) Full 2D Jacobian determinant check (covers tangential p1, p2 as well as radial terms)
+    g1d = np.linspace(-r_limit, r_limit, 121)
+    gx, gy = np.meshgrid(g1d, g1d)
+    rg = np.hypot(gx, gy)
+    mask = rg <= r_limit
+    x = gx[mask]
+    y = gy[mask]
+    r2 = x * x + y * y
+    num2 = 1.0 + r2 * (k1 + r2 * (k2 + r2 * k3))
+    den2 = 1.0 + r2 * (k4 + r2 * (k5 + r2 * k6))
+    if np.any(den2 <= 1e-6):
+        return False, float(np.min(rg[mask][den2 <= 1e-6]))
+    c = num2 / den2
+    dnum = k1 + r2 * (2.0 * k2 + 3.0 * k3 * r2)
+    dden = k4 + r2 * (2.0 * k5 + 3.0 * k6 * r2)
+    dc = (dnum * den2 - num2 * dden) / (den2 * den2)
+
+    dxd_dx = c + 2.0 * x * x * dc + 2.0 * p1 * y + 6.0 * p2 * x
+    dxd_dy = 2.0 * x * y * dc + 2.0 * p1 * x + 2.0 * p2 * y
+    dyd_dx = dxd_dy
+    dyd_dy = c + 2.0 * y * y * dc + 6.0 * p1 * y + 2.0 * p2 * x
+    det_j = dxd_dx * dyd_dy - dxd_dy * dyd_dx
+    if np.any(det_j <= 0.0):
+        return False, float(np.min(rg[mask][det_j <= 0.0]))
+
+    return True, None
 
 
 def _normalize(v: np.ndarray) -> np.ndarray:
@@ -110,6 +201,7 @@ class SubmergedCamera:
     n_water: float = 1.3330
     dist_coeffs: Optional[np.ndarray] = None
     clear_aperture_radius_m: Optional[float] = None
+    image_size: Optional[Tuple[int, int]] = None
 
     def __post_init__(self) -> None:
         self.K = np.asarray(self.K, dtype=np.float64)
@@ -123,6 +215,15 @@ class SubmergedCamera:
         if self.dist_coeffs is not None:
             dc = np.asarray(self.dist_coeffs, dtype=np.float64).ravel()
             self.dist_coeffs = dc if np.any(np.abs(dc) > 1e-12) else None
+        if self.image_size is not None and self.dist_coeffs is not None:
+            ok_mono, r_fold = check_distortion_monotonic(self.K, self.dist_coeffs, self.image_size)
+            if not ok_mono:
+                warnings.warn(
+                    f"Lens distortion coefficients {self.dist_coeffs.tolist()} fold back at normalized radius "
+                    f"r={r_fold:.4f} inside image_size={self.image_size}; undistortion is non-invertible!",
+                    UserWarning,
+                    stacklevel=2,
+                )
         self._ray_grid_cache: Dict[Tuple[int, int], Tuple[np.ndarray, np.ndarray]] = {}
 
     def _pixels_to_air_dirs(self, uv: np.ndarray) -> np.ndarray:
