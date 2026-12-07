@@ -10,6 +10,7 @@ build/
 
 # Heavy assets / datasets / checkpoints (keep repo lightweight for review & PRs)
 outputs/
+.asset_stamps/
 datasets/
 weights/
 third_party/

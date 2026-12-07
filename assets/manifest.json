@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "note": "URLs marked <OWNER_TO_FILL_URL> require owner hosting decision (see docs/ASSETS.md and Action Plan §6.2). Raw STL / vendor datasheet entries are listed for local verification only and must not be redistributed publicly without owner approval.",
+  "assets": [
+    {
+      "name": "remus_metric_outer_obj",
+      "url": "<OWNER_TO_FILL_URL>/REMUS_metric_outer.obj",
+      "sha256": "329d9fec3d6c10459daaf847fd22b2b0140aa00021383267cc9b59c10f9b43aa",
+      "size_bytes": 3183198,
+      "archive": "none",
+      "extract_to": "datasets/models/REMUS_metric_outer.obj",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["regression:1", "regression:6", "evaluate_tro_markerless_upgrade", "generate_isaac_dataset"]
+    },
+    {
+      "name": "remus_metric_usd",
+      "url": "<OWNER_TO_FILL_URL>/REMUS_metric.usd",
+      "sha256": "de576d733d249b3a5c06141874ec37a343db715b4bf87e8dcbaa6bdcffa26ec7",
+      "size_bytes": 1136274,
+      "archive": "none",
+      "extract_to": "datasets/models/REMUS_metric.usd",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["generate_isaac_dataset", "build_remus_apriltag_usd"]
+    },
+    {
+      "name": "remus_with_apriltags_usd",
+      "url": "<OWNER_TO_FILL_URL>/REMUS_with_apriltags.usd",
+      "sha256": "65a81f919e0fcd2d3ffce35a9c1f5753534808f9372d5a74e3de77ef170030b3",
+      "size_bytes": 1156512,
+      "archive": "none",
+      "extract_to": "datasets/models/REMUS_with_apriltags.usd",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["generate_isaac_dataset"]
+    },
+    {
+      "name": "remus_yolo11n_pose_best",
+      "url": "<OWNER_TO_FILL_URL>/remus_yolo11n_pose_best.pt",
+      "sha256": "fa264f604b68221f234e8d0d111d72506b2658b40c9e8f285a342a54e4162f20",
+      "size_bytes": 5704833,
+      "archive": "none",
+      "extract_to": "weights/remus_yolo11n_pose_best.pt",
+      "license": "AGPL-3.0 (Ultralytics derivative)",
+      "required_for": ["regression:5", "regression:6", "evaluate_tro_markerless_upgrade", "evaluate_sim_closed_loop"]
+    },
+    {
+      "name": "remus_tro_roi_dsnt_best",
+      "url": "<OWNER_TO_FILL_URL>/remus_tro_roi_dsnt_best.pt",
+      "sha256": "eed1c909e1772bd56947b1bd62690f3fd9b94b531eb4ce581f04a838f61819bd",
+      "size_bytes": 95678162,
+      "archive": "none",
+      "extract_to": "weights/remus_tro_roi_dsnt_best.pt",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["regression:5", "regression:6", "evaluate_tro_markerless_upgrade"]
+    },
+    {
+      "name": "sim_eval_traj",
+      "url": "<OWNER_TO_FILL_URL>/sim_eval_traj.tar.gz",
+      "sha256": "<RUN_make_asset_manifest.py_TO_POPULATE>",
+      "size_bytes": 0,
+      "archive": "tar.gz",
+      "extract_to": "datasets/",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["regression:5", "regression:6", "regression:9", "evaluate_tro_markerless_upgrade", "evaluate_sim_closed_loop"]
+    },
+    {
+      "name": "remus_yolo_pose",
+      "url": "<OWNER_TO_FILL_URL>/remus_yolo_pose.tar.gz",
+      "sha256": "<RUN_make_asset_manifest.py_TO_POPULATE>",
+      "size_bytes": 0,
+      "archive": "tar.gz",
+      "extract_to": "datasets/",
+      "license": "<OWNER_TO_CONFIRM>",
+      "required_for": ["regression:9", "train_yolo_pose", "train_tro_roi_net"]
+    }
+  ]
+}
