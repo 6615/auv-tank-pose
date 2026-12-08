@@ -40,6 +40,8 @@
 | 多轨迹位姿级 EKF 评估 | 核心 | `python scripts/eval_ekf_pose_level.py` | 留出种子 `30..49` 三轨迹族 Bootstrap 95% CI 对比 |
 | 生成可打印 A4 AprilTag PDF | `.[viz]` | `python scripts/make_apriltag_sheet.py` | 76.0 mm 黑框 + 9.5 mm 白边矢量 PDF 与 50 mm 钢尺校验线 |
 | RTSP 冻帧去重自检 | 核心 | `python scripts/capture_rtsp_dual_fduac01.py --self_test_freeze` | 故障注入验证冻帧 0 重复写盘 |
+| 五轴龙门手眼标定与测偏自检 | 核心 | `python scripts/register_gantry.py --self_test_5axis` | 18 站 XYZ+Yaw/Pitch 手腕杆臂标定 + 95 ms RTSP 延迟对齐 |
+| 真机零人工自动标注与抹夹具自检 | 核心 | `python scripts/export_real_gantry_dataset.py --self_test` | 五轴真值 Snell 折射投影 7 关键点 + 26.5 cm 抱箍/立柱水色擦除 |
 | 视场覆盖率分析 | `.[viz]` | `python scripts/analyze_fduac01_coverage.py` | 输出覆盖率 JSON 与图表至 `outputs/analyze_fduac01_coverage/` |
 
 > **外部资产与环境复现**：仿真数据集（`datasets/`）、训练权重（`weights/`）与度量网格的校验清单与拉取命令见 **[`docs/ASSETS.md`](docs/ASSETS.md)**（支持 `python scripts/fetch_assets.py` 一键 SHA-256 校验拉取）；精确软硬件依赖版本（含 `open3d 0.18.0` 与公开 `IsaacSwim` 提交号）见 **[`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md)**。
@@ -53,7 +55,7 @@
 - **镜头与水下折射标定规程 + WP6.1 敏感性容差表**：[`docs/CALIBRATION.md`](docs/CALIBRATION.md)
 - **AprilTag 打印规范与角点来源约定**：[`docs/APRILTAG_PRINTING.md`](docs/APRILTAG_PRINTING.md)、[`scripts/make_apriltag_sheet.py`](scripts/make_apriltag_sheet.py)
 - **EKF 根因诊断、多轨迹调参与阶段 B 复核**：[`docs/EKF_TUNING.md`](docs/EKF_TUNING.md)、[`configs/ekf_tuned.yaml`](configs/ekf_tuned.yaml)
-- **真机同步与验证工具**：[`scripts/capture_rtsp_dual_fduac01.py`](scripts/capture_rtsp_dual_fduac01.py)（JSONL 防掉电 + `--no_preview`）、[`scripts/estimate_flash_offset.py`](scripts/estimate_flash_offset.py)、[`scripts/run_pose_on_recording.py`](scripts/run_pose_on_recording.py)、[`scripts/register_gantry.py`](scripts/register_gantry.py)、[`scripts/eval_vs_gantry.py`](scripts/eval_vs_gantry.py)
+- **真机同步、五轴龙门手眼标定与全自动真机训练集导出**：[`scripts/capture_rtsp_dual_fduac01.py`](scripts/capture_rtsp_dual_fduac01.py)（JSONL 防掉电 + `--no_preview`）、[`scripts/estimate_flash_offset.py`](scripts/estimate_flash_offset.py)、[`scripts/run_pose_on_recording.py`](scripts/run_pose_on_recording.py)、[`scripts/register_gantry.py`](scripts/register_gantry.py)（支持三轴 Kabsch 与五轴 `XYZ + Yaw/Pitch` 伺服手腕手眼标定 + RTSP 延迟对齐）、[`scripts/export_real_gantry_dataset.py`](scripts/export_real_gantry_dataset.py)（零人工 Snell 折射标注 + 26.5 cm 抱箍/立柱水色擦除 + `70% Sim + 30% Real` 混训列表生成）、[`scripts/eval_vs_gantry.py`](scripts/eval_vs_gantry.py)
 - **变更记录**：[`CHANGELOG.md`](CHANGELOG.md)
 
 ---
@@ -142,7 +144,8 @@ src/auv_tank_pose/
 ├── intrinsics_calibration.py # 空气平板视窗两阶段内参/畸变标定与单调性门控
 ├── synthetic_render.py       # 分片单应平面靶标合成渲染器（(8,6) 兼容与 (32,24) 亚像素精度）
 ├── capture.py                # StereoPairGate 冻帧去重、JSONL 掉电安全日志、闪光亚帧测偏与 PTS 回归
-├── gantry.py                 # 龙门架 Kabsch 刚体配准（含尺度与共面性检验）与真机真值评测
+├── gantry.py                 # 三轴 Kabsch 与五轴手腕手眼标定、RTSP 延迟互相关及 6-DoF 真机评测
+├── real_dataset_export.py    # 零人工五轴真值 Snell 折射标注、光线遮挡判别与抱箍/立柱水色擦除
 ├── regression.py             # 9 项模块化物理/光学/对抗/资产隔离回归检查
 ├── underwater_degradation.py # 同族水下与未见 OOD 光学退化增强
 ├── roi.py                    # 保长宽比 2:1 鱼雷 ROI 裁剪与坐标映射
